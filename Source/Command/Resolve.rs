@@ -1,3 +1,10 @@
+//! Resolves a pattern into the directories that contain a match.
+//!
+//! The walk is parallel: every worker takes a directory from a shared queue,
+//! scans it and pushes the subdirectories back. `Shared` is the coordination
+//! state, and it is an implementation detail used only by `Fn`.
+//!
+
 use std::{
 	ffi::OsStr,
 	path::PathBuf,
@@ -59,9 +66,20 @@ pub fn Fn(Option:&CommandOption, Tx:&Sender<Event>) -> Return {
 
 	let Workers = num_cpus::get().max(1);
 
+	let Walk = Shared {
+		Queue:&Queue,
+		Targets:&Targets,
+		Pending:&Pending,
+		Scanned:&Scanned,
+		ExcludeSet:&ExcludeSet,
+		Pattern:&Pattern,
+		FileOnly,
+		Tx,
+	};
+
 	std::thread::scope(|Scope| {
 		for _ in 0..Workers {
-			Scope.spawn(|| Worker(&Queue, &Targets, &Pending, &Scanned, &ExcludeSet, &Pattern, FileOnly, Tx));
+			Scope.spawn(|| Walk.Scan());
 		}
 	});
 
@@ -74,30 +92,37 @@ pub fn Fn(Option:&CommandOption, Tx:&Sender<Event>) -> Return {
 	Found
 }
 
-/// Scans directories from `Queue` until no work is left anywhere.
+/// The shared state of one walk, borrowed by every worker thread.
 ///
-/// `Pending` counts the directories that are queued or being scanned. A worker
-/// that finds the queue empty returns only when `Pending` is zero, which means
-/// no other worker can still produce a directory.
-fn Worker(
-	Queue:&Mutex<Vec<PathBuf>>,
-	Targets:&Mutex<Vec<PathBuf>>,
-	Pending:&AtomicUsize,
-	Scanned:&AtomicUsize,
-	ExcludeSet:&GlobSet,
-	Pattern:&str,
+/// Implementation detail: it exists only for the parallel section of `Fn` and
+/// holds nothing but the references the workers coordinate through.
+struct Shared<'A> {
+	Queue:&'A Mutex<Vec<PathBuf>>,
+	Targets:&'A Mutex<Vec<PathBuf>>,
+	Pending:&'A AtomicUsize,
+	Scanned:&'A AtomicUsize,
+	ExcludeSet:&'A GlobSet,
+	Pattern:&'A str,
 	FileOnly:bool,
-	Tx:&Sender<Event>,
-) {
-	let Wanted = OsStr::new(Pattern);
+	Tx:&'A Sender<Event>,
+}
+
+impl Shared<'_> {
+	/// Scans directories from `Queue` until no work is left anywhere.
+	///
+	/// `Pending` counts the directories that are queued or being scanned. A
+	/// worker that finds the queue empty returns only when `Pending` is zero,
+	/// which means no other worker can still produce a directory.
+	fn Scan(&self) {
+		let Wanted = OsStr::new(self.Pattern);
 
 	loop {
 		let Directory = {
-			let mut Queue = Queue.lock().unwrap_or_else(|Error| Error.into_inner());
+			let mut Queue = self.Queue.lock().unwrap_or_else(|Error| Error.into_inner());
 
 			match Queue.pop() {
 				Some(Directory) => Directory,
-				None if Pending.load(Ordering::SeqCst) == 0 => return,
+				None if self.Pending.load(Ordering::SeqCst) == 0 => return,
 				None => {
 					drop(Queue);
 					std::thread::yield_now();
@@ -109,7 +134,7 @@ fn Worker(
 		let Entries = match std::fs::read_dir(&Directory) {
 			Ok(Entries) => Entries,
 			Err(_) => {
-				Pending.fetch_sub(1, Ordering::SeqCst);
+				self.Pending.fetch_sub(1, Ordering::SeqCst);
 				continue;
 			},
 		};
@@ -122,7 +147,7 @@ fn Worker(
 			// An excluded entry is skipped together with its whole subtree -
 			// but only when it is not what the user asked for: `-P .git` must
 			// still find `.git`, even though `.git` is excluded from the walk.
-			let Excluded = ExcludeSet.is_match(&Path);
+			let Excluded = self.ExcludeSet.is_match(&Path);
 
 			if Excluded && !IsWanted {
 				continue;
@@ -133,9 +158,9 @@ fn Worker(
 				Err(_) => continue,
 			};
 
-			if IsWanted && (!FileOnly || FileType.is_file()) {
+			if IsWanted && (!self.FileOnly || FileType.is_file()) {
 				match Path.parent() {
-					Some(Parent) => Targets
+					Some(Parent) => self.Targets
 						.lock()
 						.unwrap_or_else(|Error| Error.into_inner())
 						.push(Parent.to_path_buf()),
@@ -149,19 +174,20 @@ fn Worker(
 				// Count the child as pending *before* it becomes visible in the
 				// queue: otherwise another worker can observe an empty queue
 				// and a zero pending count while work is still on its way in.
-				Pending.fetch_add(1, Ordering::SeqCst);
-				Queue.lock().unwrap_or_else(|Error| Error.into_inner()).push(Path);
+				self.Pending.fetch_add(1, Ordering::SeqCst);
+				self.Queue.lock().unwrap_or_else(|Error| Error.into_inner()).push(Path);
 			}
 
-			let Count = Scanned.fetch_add(1, Ordering::Relaxed) + 1;
+			let Count = self.Scanned.fetch_add(1, Ordering::Relaxed) + 1;
 
 			if Count.is_multiple_of(PROGRESS_STEP) {
-				let Found = Targets.lock().map(|Targets| Targets.len()).unwrap_or(0);
-				let _ = Tx.try_send(Event::ScanProgress { Scanned:Count, Found });
+				let Found = self.Targets.lock().map(|Targets| Targets.len()).unwrap_or(0);
+				let _ = self.Tx.try_send(Event::ScanProgress { Scanned:Count, Found });
 			}
 		}
 
-		Pending.fetch_sub(1, Ordering::SeqCst);
+		self.Pending.fetch_sub(1, Ordering::SeqCst);
+	}
 	}
 }
 
