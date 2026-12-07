@@ -39,16 +39,26 @@ async fn Inner(Directory:&str, TimeoutMs:u64, PollInitialMs:u64, StaleAgeSecs:u6
 
 	// A lock file older than StaleAgeSecs was left by a killed or crashed
 	// process.
-	if let Ok(Metadata) = std::fs::metadata(&LockPath)
-		&& let Ok(Modified) = Metadata.modified()
-		&& let Ok(Age) = Modified.elapsed()
-		&& Age.as_secs() >= StaleAgeSecs
-	{
-		eprintln!("Removing stale git index lock in '{}' (age: {}s).", Directory, Age.as_secs());
-		if let Err(Error) = std::fs::remove_file(&LockPath) {
-			eprintln!("Failed to remove stale index lock in '{}': {}", Directory, Error);
-		}
-		return !LockPath.exists();
+	match std::fs::metadata(&LockPath) {
+		Ok(Metadata) => match Metadata.modified() {
+			Ok(Modified) => match Modified.elapsed() {
+				Ok(Age) => {
+					if Age.as_secs() >= StaleAgeSecs {
+						eprintln!("Removing stale git index lock in '{}' (age: {}s).", Directory, Age.as_secs());
+
+						match std::fs::remove_file(&LockPath) {
+							Ok(()) => {},
+							Err(Error) => eprintln!("Failed to remove stale index lock in '{}': {}", Directory, Error),
+						}
+
+						return !LockPath.exists();
+					}
+				},
+				Err(_) => {},
+			},
+			Err(_) => {},
+		},
+		Err(_) => {},
 	}
 
 	let mut Elapsed:u64 = 0;

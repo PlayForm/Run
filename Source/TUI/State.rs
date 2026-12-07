@@ -49,31 +49,42 @@ impl Struct {
 	}
 
 	pub fn scroll_up(&mut self) {
-		if let Some(Key) = self.selected_directory().map(str::to_owned) {
-			if let Some(Panel) = self.Map.get_mut(&Key) {
-				Panel.AutoScroll = false;
-				Panel.Scroll = Panel.Scroll.saturating_sub(3);
-			}
+		match self.selected_directory().map(str::to_owned) {
+			Some(Key) => match self.Map.get_mut(&Key) {
+				Some(Panel) => {
+					Panel.AutoScroll = false;
+					Panel.Scroll = Panel.Scroll.saturating_sub(3);
+				},
+				None => {},
+			},
+			None => {},
 		}
 	}
 
 	pub fn scroll_down(&mut self) {
-		if let Some(Key) = self.selected_directory().map(str::to_owned) {
-			if let Some(Panel) = self.Map.get_mut(&Key) {
-				let Max = Panel.Lines.len().saturating_sub(1);
-				Panel.Scroll = (Panel.Scroll + 3).min(Max);
-				if Panel.Scroll >= Max {
-					Panel.AutoScroll = true;
-				}
-			}
+		match self.selected_directory().map(str::to_owned) {
+			Some(Key) => match self.Map.get_mut(&Key) {
+				Some(Panel) => {
+					let Max = Panel.Lines.len().saturating_sub(1);
+					Panel.Scroll = (Panel.Scroll + 3).min(Max);
+
+					if Panel.Scroll >= Max {
+						Panel.AutoScroll = true;
+					}
+				},
+				None => {},
+			},
+			None => {},
 		}
 	}
 
 	pub fn toggle_autoscroll(&mut self) {
-		if let Some(Key) = self.selected_directory().map(str::to_owned) {
-			if let Some(Panel) = self.Map.get_mut(&Key) {
-				Panel.AutoScroll = !Panel.AutoScroll;
-			}
+		match self.selected_directory().map(str::to_owned) {
+			Some(Key) => match self.Map.get_mut(&Key) {
+				Some(Panel) => Panel.AutoScroll = !Panel.AutoScroll,
+				None => {},
+			},
+			None => {},
 		}
 	}
 

@@ -22,13 +22,12 @@ static IS_SIGNING_ENABLED:OnceCell<bool> = OnceCell::new();
 pub fn Fn() -> bool {
 	*IS_SIGNING_ENABLED.get_or_init(|| {
 		// This closure is only executed the very first time `Fn` is called.
-		if let Ok(Output) = Command::new("git").args(["config", "--get", "commit.gpgsign"]).output() {
+		match Command::new("git").args(["config", "--get", "commit.gpgsign"]).output() {
 			// Check if the command output, when trimmed, is exactly "true".
-			String::from_utf8_lossy(&Output.stdout).trim() == "true"
-		} else {
+			Ok(Output) => String::from_utf8_lossy(&Output.stdout).trim() == "true",
 			// If the git command fails (e.g., git not installed), assume
 			// signing is off.
-			false
+			Err(_) => false,
 		}
 	})
 }

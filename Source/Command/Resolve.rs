@@ -133,14 +133,14 @@ fn Worker(
 				Err(_) => continue,
 			};
 
-			if IsWanted
-				&& (!FileOnly || FileType.is_file())
-				&& let Some(Parent) = Path.parent()
-			{
-				Targets
-					.lock()
-					.unwrap_or_else(|Error| Error.into_inner())
-					.push(Parent.to_path_buf());
+			if IsWanted && (!FileOnly || FileType.is_file()) {
+				match Path.parent() {
+					Some(Parent) => Targets
+						.lock()
+						.unwrap_or_else(|Error| Error.into_inner())
+						.push(Parent.to_path_buf()),
+					None => {},
+				}
 			}
 
 			// An excluded directory is never descended into, not even when it
@@ -178,8 +178,11 @@ fn Exclude(Patterns:&[String]) -> GlobSet {
 	for Pattern in Patterns {
 		Builder.add(GlobFor(Pattern));
 
-		if let Some(Directory) = DirectoryForm(Pattern) {
-			Builder.add(GlobFor(&Directory));
+		match DirectoryForm(Pattern) {
+			Some(Directory) => {
+				Builder.add(GlobFor(&Directory));
+			},
+			None => {},
 		}
 	}
 

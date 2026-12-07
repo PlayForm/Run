@@ -61,31 +61,38 @@ pub async fn Fn(mut Rx:Receiver<Event>) {
 					}
 				},
 				Ok(Event::Line { Directory, Text, IsStderr }) => {
-					if let Some(DS) = State.Map.get_mut(&Directory) {
-						DS.Lines.push((Text, IsStderr));
-						if DS.AutoScroll {
-							DS.Scroll = DS.Lines.len().saturating_sub(1);
-						}
+					match State.Map.get_mut(&Directory) {
+						Some(DS) => {
+							DS.Lines.push((Text, IsStderr));
+
+							if DS.AutoScroll {
+								DS.Scroll = DS.Lines.len().saturating_sub(1);
+							}
+						},
+						None => {},
 					}
 				},
 				Ok(Event::JobProgress { Directory, Done, Total, .. }) => {
-					if let Some(DS) = State.Map.get_mut(&Directory) {
-						DS.Status = Status::Enum::Running { Done, Total };
+					match State.Map.get_mut(&Directory) {
+						Some(DS) => DS.Status = Status::Enum::Running { Done, Total },
+						None => {},
 					}
 				},
 				Ok(Event::JobFinished { Directory, Success, .. }) => {
-					if let Some(DS) = State.Map.get_mut(&Directory) {
-						DS.Status = if Success {
-							Status::Enum::Done
-						} else {
-							Status::Enum::Failed
-						};
+					match State.Map.get_mut(&Directory) {
+						Some(DS) => {
+							DS.Status = if Success { Status::Enum::Done } else { Status::Enum::Failed };
+						},
+						None => {},
 					}
 				},
 				Ok(Event::IndexLockTimeout { Directory }) => {
-					if let Some(DS) = State.Map.get_mut(&Directory) {
-						DS.Status = Status::Enum::Timeout;
-						DS.Lines.push(("⚠  git index lock timed out".to_owned(), true));
+					match State.Map.get_mut(&Directory) {
+						Some(DS) => {
+							DS.Status = Status::Enum::Timeout;
+							DS.Lines.push(("⚠  git index lock timed out".to_owned(), true));
+						},
+						None => {},
 					}
 				},
 				Ok(Event::AllDone) => {
@@ -98,10 +105,13 @@ pub async fn Fn(mut Rx:Receiver<Event>) {
 		Term.draw(|Frame| Render::Fn(Frame, &State)).expect("Failed to draw frame");
 
 		if event::poll(TickRate).unwrap_or(false) {
-			if let Ok(Ev) = event::read() {
-				if Input::Fn(&mut State, Ev) {
-					break;
-				}
+			match event::read() {
+				Ok(Ev) => {
+					if Input::Fn(&mut State, Ev) {
+						break;
+					}
+				},
+				Err(_) => {},
 			}
 		}
 

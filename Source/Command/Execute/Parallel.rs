@@ -82,15 +82,18 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 						Process::Fn(&Cmd.Command, &DirectoryString, &DirectoryString, &Producer).await
 					};
 
-					if let Err(Error) = Result {
-						let _ = Producer
-							.send(Event::Line {
-								Directory:DirectoryString.clone(),
-								Text:format!("Error: {}", Error),
-								IsStderr:true,
-							})
-							.await;
-						AllSuccess = false;
+					match Result {
+						Ok(()) => {},
+						Err(Error) => {
+							let _ = Producer
+								.send(Event::Line {
+									Directory:DirectoryString.clone(),
+									Text:format!("Error: {}", Error),
+									IsStderr:true,
+								})
+								.await;
+							AllSuccess = false;
+						},
 					}
 
 					let _ = Producer
