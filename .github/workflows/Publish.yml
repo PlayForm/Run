@@ -116,9 +116,12 @@ jobs:
                       echo "should_publish=false" >> "$GITHUB_OUTPUT"
                   fi
 
-                  VERSION=$(grep '^version' Cargo.toml | head -1 | sed 's/.*"\(.*\)"/\1/')
+                  # The crate is whatever this manifest says it is, so a
+                  # deployment branch cannot publish under another name.
+                  NAME=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].name')
+                  VERSION=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
                   echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-                  if curl -sL "https://crates.io/api/v1/crates/prun/$VERSION" | grep -q '"num"'; then
+                  if curl -sL "https://crates.io/api/v1/crates/$NAME/$VERSION" | grep -q '"num"'; then
                       echo "already_published=true" >> "$GITHUB_OUTPUT"
                       echo "Version $VERSION is already on crates.io — skipping."
                   else
