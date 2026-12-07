@@ -6,8 +6,8 @@
 //!
 //! - `Option` - the parsed options (`struct Struct`).
 //! - `Exclusion` - the default directory-exclusion vocabulary (`const Const`).
-//! - `Resolve` - the parallel walk that turns a pattern into target
-//!   directories (`fn Fn`).
+//! - `Resolve` - the parallel walk that turns a pattern into target directories
+//!   (`fn Fn`).
 //! - `Target` - the resolved target set handed to an execution strategy.
 //! - `Index` - whether a command writes the Git index, and its `Lock` guard.
 //! - `GPG` - whether a command needs the signing mutex, and its `Git` probe.
@@ -43,7 +43,10 @@ pub fn Fn() -> ArgMatches {
 				.long("File")
 				.action(ArgAction::SetTrue)
 				.display_order(1)
-				.help("Target files directly instead of directories containing a pattern."),
+				.help(
+					"Target files directly instead of directories containing \
+					 a pattern.",
+				),
 		)
 		.arg(
 			Arg::new("Parallel")
@@ -51,7 +54,10 @@ pub fn Fn() -> ArgMatches {
 				.long("Parallel")
 				.action(ArgAction::SetTrue)
 				.display_order(2)
-				.help("Execute commands in parallel across all found directories."),
+				.help(
+					"Execute commands in parallel across all found \
+					 directories.",
+				),
 		)
 		.arg(
 			Arg::new("TUI")
@@ -78,8 +84,9 @@ pub fn Fn() -> ArgMatches {
 				.display_order(5)
 				.value_name("PATTERNS")
 				.help(
-					"A space-separated list of glob patterns to exclude from the search. Defaults to the standard \
-					 build, dependency, cache and editor directory set.",
+					"A space-separated list of glob patterns to exclude from \
+					 the search. Defaults to the standard build, dependency, \
+					 cache and editor directory set.",
 				),
 		)
 		.arg(
@@ -87,7 +94,10 @@ pub fn Fn() -> ArgMatches {
 				.display_order(6)
 				.value_name("PATTERN")
 				.required(true)
-				.help("The file or directory name that identifies a target directory."),
+				.help(
+					"The file or directory name that identifies a target \
+					 directory.",
+				),
 		)
 		.arg(
 			Arg::new("Command")
@@ -98,7 +108,9 @@ pub fn Fn() -> ArgMatches {
 				.value_name("COMMAND")
 				.required(true)
 				.allow_hyphen_values(true)
-				.help("The command to execute. Can be specified multiple times."),
+				.help(
+					"The command to execute. Can be specified multiple times.",
+				),
 		)
 		.get_matches()
 }

@@ -41,7 +41,10 @@ impl Struct {
 			File:ARGS.get_flag("File"),
 			Parallel:ARGS.get_flag("Parallel"),
 			TUI:ARGS.get_flag("TUI"),
-			Root:ARGS.get_one::<String>("Root").expect("Root argument is required.").to_owned(),
+			Root:ARGS
+				.get_one::<String>("Root")
+				.expect("Root argument is required.")
+				.to_owned(),
 			Exclude:{
 				let Patterns:Vec<String> = ARGS
 					.get_many::<String>("Exclude")
@@ -72,4 +75,6 @@ impl Struct {
 /// Each name becomes `**/<name>/**/*`, the same shape a user would pass to
 /// `-E`. The walker adds the directory form itself, so the subtree is pruned at
 /// the directory rather than one level inside it.
-fn DefaultExclude() -> Vec<String> { Exclusion::Const.iter().map(|Name| format!("**/{}/**/*", Name)).collect() }
+fn DefaultExclude() -> Vec<String> {
+	Exclusion::Const.iter().map(|Name| format!("**/{}/**/*", Name)).collect()
+}

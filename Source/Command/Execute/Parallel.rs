@@ -6,7 +6,12 @@ use rayon::prelude::*;
 use tokio::sync::{Mutex, mpsc::Sender};
 
 use super::Process;
-use crate::Command::{Event::Struct as Event, GPG, Index, Target::Struct as ExecutionOption};
+use crate::Command::{
+	Event::Struct as Event,
+	GPG,
+	Index,
+	Target::Struct as ExecutionOption,
+};
 
 static GPG_MUTEX:Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 
@@ -31,7 +36,11 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 			.map(|CommandString| {
 				let RequiresGpgLock = GPG::Fn(CommandString);
 				let RequiresIndexLock = Index::Fn(CommandString);
-				ProcessedCommand { Command:CommandString.clone(), RequiresGpgLock, RequiresIndexLock }
+				ProcessedCommand {
+					Command:CommandString.clone(),
+					RequiresGpgLock,
+					RequiresIndexLock,
+				}
 			})
 			.collect(),
 	);
@@ -62,24 +71,43 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 				let Started = std::time::Instant::now();
 
 				let _ = Producer
-					.send(Event::JobStarted { Directory:DirectoryString.clone(), Total:TotalCommands })
+					.send(Event::JobStarted {
+						Directory:DirectoryString.clone(),
+						Total:TotalCommands,
+					})
 					.await;
 
 				let mut AllSuccess = true;
 
 				'commands: for (CmdIdx, Cmd) in Commands.iter().enumerate() {
-					if Cmd.RequiresIndexLock && !Index::Lock::Fn(&DirectoryString).await {
+					if Cmd.RequiresIndexLock
+						&& !Index::Lock::Fn(&DirectoryString).await
+					{
 						let _ = Producer
-							.send(Event::IndexLockTimeout { Directory:DirectoryString.clone() })
+							.send(Event::IndexLockTimeout {
+								Directory:DirectoryString.clone(),
+							})
 							.await;
 						break 'commands;
 					}
 
 					let Result = if Cmd.RequiresGpgLock {
 						let _GpgLock = GPG_MUTEX.lock().await;
-						Process::Fn(&Cmd.Command, &DirectoryString, &DirectoryString, &Producer).await
+						Process::Fn(
+							&Cmd.Command,
+							&DirectoryString,
+							&DirectoryString,
+							&Producer,
+						)
+						.await
 					} else {
-						Process::Fn(&Cmd.Command, &DirectoryString, &DirectoryString, &Producer).await
+						Process::Fn(
+							&Cmd.Command,
+							&DirectoryString,
+							&DirectoryString,
+							&Producer,
+						)
+						.await
 					};
 
 					match Result {

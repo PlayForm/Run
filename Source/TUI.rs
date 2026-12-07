@@ -22,13 +22,17 @@ use std::{io::stdout, time::Duration};
 use crossterm::{
 	event::{self, DisableMouseCapture, EnableMouseCapture},
 	execute,
-	terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
+	terminal::{
+		EnterAlternateScreen,
+		LeaveAlternateScreen,
+		disable_raw_mode,
+		enable_raw_mode,
+	},
 };
 use ratatui::{Terminal, backend::CrosstermBackend};
 use tokio::sync::mpsc::Receiver;
 
 use crate::Command::Event::Struct as Event;
-
 use self::{Directory::Struct as DirectoryState, State::Struct as AppState};
 
 struct TerminalGuard;
@@ -42,7 +46,8 @@ impl Drop for TerminalGuard {
 
 pub async fn Fn(mut Rx:Receiver<Event>) {
 	enable_raw_mode().expect("Failed to enable raw mode");
-	execute!(stdout(), EnterAlternateScreen, EnableMouseCapture).expect("Failed to enter alternate screen");
+	execute!(stdout(), EnterAlternateScreen, EnableMouseCapture)
+		.expect("Failed to enter alternate screen");
 
 	let _Guard = TerminalGuard;
 
@@ -67,9 +72,10 @@ pub async fn Fn(mut Rx:Receiver<Event>) {
 				Ok(Event::JobStarted { Directory, Total }) => {
 					if !State.Map.contains_key(&Directory) {
 						State.Order.push(Directory.clone());
-						State
-							.Map
-							.insert(Directory.clone(), DirectoryState::new(Total));
+						State.Map.insert(
+							Directory.clone(),
+							DirectoryState::new(Total),
+						);
 					}
 				},
 				Ok(Event::Line { Directory, Text, IsStderr }) => {
@@ -86,14 +92,20 @@ pub async fn Fn(mut Rx:Receiver<Event>) {
 				},
 				Ok(Event::JobProgress { Directory, Done, Total, .. }) => {
 					match State.Map.get_mut(&Directory) {
-						Some(DS) => DS.Status = Status::Enum::Running { Done, Total },
+						Some(DS) => {
+							DS.Status = Status::Enum::Running { Done, Total }
+						},
 						None => {},
 					}
 				},
 				Ok(Event::JobFinished { Directory, Success, .. }) => {
 					match State.Map.get_mut(&Directory) {
 						Some(DS) => {
-							DS.Status = if Success { Status::Enum::Done } else { Status::Enum::Failed };
+							DS.Status = if Success {
+								Status::Enum::Done
+							} else {
+								Status::Enum::Failed
+							};
 						},
 						None => {},
 					}
@@ -102,7 +114,10 @@ pub async fn Fn(mut Rx:Receiver<Event>) {
 					match State.Map.get_mut(&Directory) {
 						Some(DS) => {
 							DS.Status = Status::Enum::Timeout;
-							DS.Lines.push(("⚠  git index lock timed out".to_owned(), true));
+							DS.Lines.push((
+								"⚠  git index lock timed out".to_owned(),
+								true,
+							));
 						},
 						None => {},
 					}
@@ -114,7 +129,8 @@ pub async fn Fn(mut Rx:Receiver<Event>) {
 			}
 		}
 
-		Term.draw(|Frame| Render::Fn(Frame, &State)).expect("Failed to draw frame");
+		Term.draw(|Frame| Render::Fn(Frame, &State))
+			.expect("Failed to draw frame");
 
 		if event::poll(TickRate).unwrap_or(false) {
 			match event::read() {

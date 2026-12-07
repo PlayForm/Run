@@ -31,7 +31,9 @@ const STALE_AGE_SECS:u64 = 30;
 /// # Returns
 ///
 /// `true` if the index is free before the timeout elapses, `false` on timeout.
-pub async fn Fn(Directory:&str) -> bool { Inner(Directory, TIMEOUT_MS, POLL_INITIAL_MS, STALE_AGE_SECS).await }
+pub async fn Fn(Directory:&str) -> bool {
+	Inner(Directory, TIMEOUT_MS, POLL_INITIAL_MS, STALE_AGE_SECS).await
+}
 
 /// Resolves the directory that holds the index lock for `Directory`.
 ///
@@ -71,7 +73,12 @@ fn GitDirectory(Directory:&str) -> PathBuf {
 	}
 }
 
-async fn Inner(Directory:&str, TimeoutMs:u64, PollInitialMs:u64, StaleAgeSecs:u64) -> bool {
+async fn Inner(
+	Directory:&str,
+	TimeoutMs:u64,
+	PollInitialMs:u64,
+	StaleAgeSecs:u64,
+) -> bool {
 	let LockPath = GitDirectory(Directory).join("index.lock");
 
 	if !LockPath.exists() {
@@ -88,7 +95,8 @@ async fn Inner(Directory:&str, TimeoutMs:u64, PollInitialMs:u64, StaleAgeSecs:u6
 						Ok(Age) => {
 							if Age.as_secs() >= StaleAgeSecs {
 								eprintln!(
-									"Removing stale git index lock in '{}' (age: {}s).",
+									"Removing stale git index lock in '{}' \
+									 (age: {}s).",
 									Directory,
 									Age.as_secs()
 								);
@@ -96,7 +104,11 @@ async fn Inner(Directory:&str, TimeoutMs:u64, PollInitialMs:u64, StaleAgeSecs:u6
 								match std::fs::remove_file(&LockPath) {
 									Ok(()) => {},
 									Err(Error) => {
-										eprintln!("Failed to remove stale index lock in '{}': {}", Directory, Error)
+										eprintln!(
+											"Failed to remove stale index \
+											 lock in '{}': {}",
+											Directory, Error
+										)
 									},
 								}
 
@@ -117,7 +129,10 @@ async fn Inner(Directory:&str, TimeoutMs:u64, PollInitialMs:u64, StaleAgeSecs:u6
 
 	loop {
 		if Elapsed >= TimeoutMs {
-			eprintln!("Timed out waiting {}ms for git index lock in '{}'.", TimeoutMs, Directory);
+			eprintln!(
+				"Timed out waiting {}ms for git index lock in '{}'.",
+				TimeoutMs, Directory
+			);
 			return false;
 		}
 
@@ -140,7 +155,11 @@ mod Tests {
 	/// Creates a temporary directory with a `.git/` subdirectory and returns
 	/// the root path.
 	fn TempGitDir(Label:&str) -> PathBuf {
-		let Dir = std::env::temp_dir().join(format!("prun_index_lock_test_{}_{}", Label, std::process::id()));
+		let Dir = std::env::temp_dir().join(format!(
+			"prun_index_lock_test_{}_{}",
+			Label,
+			std::process::id()
+		));
 		fs::create_dir_all(Dir.join(".git")).expect("create temp .git dir");
 		Dir
 	}
@@ -198,17 +217,24 @@ mod Tests {
 		// Assert before Cleanup so the check is not trivially true from
 		// directory removal.
 		assert!(Result);
-		assert!(!LockFile.exists(), "stale lock should have been removed by Inner");
+		assert!(
+			!LockFile.exists(),
+			"stale lock should have been removed by Inner"
+		);
 		Cleanup(&Dir);
 	}
 
 	#[tokio::test]
 	async fn Removes_Stale_Lock_In_A_Submodule_Git_Directory() {
-		let Root = std::env::temp_dir().join(format!("prun_index_lock_test_submodule_{}", std::process::id()));
+		let Root = std::env::temp_dir().join(format!(
+			"prun_index_lock_test_submodule_{}",
+			std::process::id()
+		));
 		let GitDir = Root.join("modules").join("Sub");
 
 		fs::create_dir_all(&GitDir).expect("create module git dir");
-		fs::write(Root.join(".git"), format!("gitdir: {}\n", GitDir.display())).expect("write gitlink");
+		fs::write(Root.join(".git"), format!("gitdir: {}\n", GitDir.display()))
+			.expect("write gitlink");
 
 		let LockFile = GitDir.join("index.lock");
 		fs::write(&LockFile, b"").expect("write lock file");
@@ -227,7 +253,10 @@ mod Tests {
 
 	#[tokio::test]
 	async fn Returns_True_For_Missing_Git_Dir() {
-		let Dir = std::env::temp_dir().join(format!("prun_index_lock_test_no_git_{}", std::process::id()));
+		let Dir = std::env::temp_dir().join(format!(
+			"prun_index_lock_test_no_git_{}",
+			std::process::id()
+		));
 		// Deliberately do NOT create the .git subdirectory.
 		fs::create_dir_all(&Dir).expect("create dir");
 

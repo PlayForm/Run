@@ -2,8 +2,8 @@
 //!
 //! Two families, because they answer different questions:
 //!
-//! - `Command/` - what to run and where: the argument surface, the target
-//!   walk, and the parallel or sequential execution of each command.
+//! - `Command/` - what to run and where: the argument surface, the target walk,
+//!   and the parallel or sequential execution of each command.
 //! - `TUI/` - how to watch it: the ratatui dashboard, its input handling and
 //!   its rendering.
 //!

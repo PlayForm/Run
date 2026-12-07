@@ -1,7 +1,11 @@
 use tokio::sync::mpsc::Sender;
 
 use super::Process;
-use crate::Command::{Event::Struct as Event, Index, Target::Struct as ExecutionOption};
+use crate::Command::{
+	Event::Struct as Event,
+	Index,
+	Target::Struct as ExecutionOption,
+};
 
 /// Executes commands sequentially, one directory at a time.
 ///
@@ -24,22 +28,38 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 		let Started = std::time::Instant::now();
 
 		let _ = Tx
-			.send(Event::JobStarted { Directory:DirectoryString.clone(), Total:TotalCommands })
+			.send(Event::JobStarted {
+				Directory:DirectoryString.clone(),
+				Total:TotalCommands,
+			})
 			.await;
 
 		let mut AllSuccess = true;
 
-		for (CmdIdx, (CommandString, RequiresIndexLock)) in ProcessedCommands.iter().enumerate() {
+		for (CmdIdx, (CommandString, RequiresIndexLock)) in
+			ProcessedCommands.iter().enumerate()
+		{
 			if CommandString.trim().is_empty() {
 				continue;
 			}
 
 			if *RequiresIndexLock && !Index::Lock::Fn(&DirectoryString).await {
-				let _ = Tx.send(Event::IndexLockTimeout { Directory:DirectoryString.clone() }).await;
+				let _ = Tx
+					.send(Event::IndexLockTimeout {
+						Directory:DirectoryString.clone(),
+					})
+					.await;
 				continue 'directories;
 			}
 
-			let Success = match Process::Fn(CommandString, &DirectoryString, &DirectoryString, &Tx).await {
+			let Success = match Process::Fn(
+				CommandString,
+				&DirectoryString,
+				&DirectoryString,
+				&Tx,
+			)
+			.await
+			{
 				Ok(()) => true,
 				Err(Error) => {
 					let _ = Tx

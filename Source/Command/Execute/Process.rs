@@ -30,11 +30,19 @@ use crate::Command::Event::Struct as Event;
 ///
 /// `Ok(())` when the command exits successfully, an `io::Error` otherwise.
 /// Output is never returned in the error: it has already been streamed.
-pub async fn Fn(CommandString:&str, EntryDirectory:&str, Directory:&str, Tx:&Sender<Event>) -> io::Result<()> {
+pub async fn Fn(
+	CommandString:&str,
+	EntryDirectory:&str,
+	Directory:&str,
+	Tx:&Sender<Event>,
+) -> io::Result<()> {
 	let Trimmed = CommandString.trim();
 
 	if Trimmed.is_empty() {
-		return Err(io::Error::new(io::ErrorKind::InvalidInput, "Empty command provided"));
+		return Err(io::Error::new(
+			io::ErrorKind::InvalidInput,
+			"Empty command provided",
+		));
 	}
 
 	let mut Child = TokioCommand::new("sh")
@@ -65,7 +73,12 @@ pub async fn Fn(CommandString:&str, EntryDirectory:&str, Directory:&str, Tx:&Sen
 }
 
 /// Reads one pipe line by line and forwards every non-blank line as an event.
-async fn Stream<Reader>(Reader:Reader, Directory:&str, Tx:Sender<Event>, IsStderr:bool) -> io::Result<()>
+async fn Stream<Reader>(
+	Reader:Reader,
+	Directory:&str,
+	Tx:Sender<Event>,
+	IsStderr:bool,
+) -> io::Result<()>
 where
 	Reader: AsyncRead + Unpin, {
 	let mut Lines = BufReader::new(Reader).lines();
@@ -78,7 +91,11 @@ where
 				}
 
 				if Tx
-					.send(Event::Line { Directory:Directory.to_owned(), Text:Line, IsStderr })
+					.send(Event::Line {
+						Directory:Directory.to_owned(),
+						Text:Line,
+						IsStderr,
+					})
 					.await
 					.is_err()
 				{

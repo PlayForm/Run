@@ -6,7 +6,11 @@ use ratatui::{
 	widgets::{Block, Borders, List, ListItem, ListState, Paragraph, Wrap},
 };
 
-use crate::TUI::{Spinner::Const as SPINNER, State::Struct as AppState, Status::Enum as Status};
+use crate::TUI::{
+	Spinner::Const as SPINNER,
+	State::Struct as AppState,
+	Status::Enum as Status,
+};
 
 pub fn Fn(Frame:&mut Frame, State:&AppState) {
 	let Size = Frame.area();
@@ -38,19 +42,33 @@ fn render_directory_list(Frame:&mut Frame, State:&AppState, Area:Rect) {
 
 			let (Icon, IconStyle) = match &DS.Status {
 				Status::Running { Done, Total } => {
-					(format!("{} {}/{} ", Spinner, Done, Total), Style::default().fg(Color::Yellow))
+					(
+						format!("{} {}/{} ", Spinner, Done, Total),
+						Style::default().fg(Color::Yellow),
+					)
 				},
-				Status::Done => ("✓ ".to_owned(), Style::default().fg(Color::Green)),
-				Status::Failed => ("✗ ".to_owned(), Style::default().fg(Color::Red)),
-				Status::Timeout => ("⚠ ".to_owned(), Style::default().fg(Color::Magenta)),
+				Status::Done => {
+					("✓ ".to_owned(), Style::default().fg(Color::Green))
+				},
+				Status::Failed => {
+					("✗ ".to_owned(), Style::default().fg(Color::Red))
+				},
+				Status::Timeout => {
+					("⚠ ".to_owned(), Style::default().fg(Color::Magenta))
+				},
 			};
 
 			let Label = shorten(Key);
 
-			let Row = TLine::from(vec![Span::styled(Icon, IconStyle), Span::raw(Label)]);
+			let Row = TLine::from(vec![
+				Span::styled(Icon, IconStyle),
+				Span::raw(Label),
+			]);
 
 			let Style = if I == State.Selected {
-				Style::default().bg(Color::DarkGray).add_modifier(Modifier::BOLD)
+				Style::default()
+					.bg(Color::DarkGray)
+					.add_modifier(Modifier::BOLD)
 			} else {
 				Style::default()
 			};
@@ -80,7 +98,11 @@ fn render_log(Frame:&mut Frame, State:&AppState, Area:Rect) {
 				.Lines
 				.iter()
 				.map(|(Text, IsStderr)| {
-					let Style = if *IsStderr { Style::default().fg(Color::Red) } else { Style::default() };
+					let Style = if *IsStderr {
+						Style::default().fg(Color::Red)
+					} else {
+						Style::default()
+					};
 					TLine::from(Span::styled(Text.clone(), Style))
 				})
 				.collect();
@@ -110,7 +132,12 @@ fn render_status_bar(Frame:&mut Frame, State:&AppState, Area:Rect) {
 	let Done = State
 		.Order
 		.iter()
-		.filter(|K| matches!(State.Map[*K].Status, Status::Done | Status::Failed | Status::Timeout))
+		.filter(|K| {
+			matches!(
+				State.Map[*K].Status,
+				Status::Done | Status::Failed | Status::Timeout
+			)
+		})
 		.count();
 	let Total = State.Order.len();
 
@@ -125,7 +152,8 @@ fn render_status_bar(Frame:&mut Frame, State:&AppState, Area:Rect) {
 		format!(" ✓ All done ({}/{}) - q quit", Done, Total)
 	} else {
 		format!(
-			" {} Running {}/{} — ↑↓ select  PgUp/PgDn scroll  s auto-scroll  q quit",
+			" {} Running {}/{} — ↑↓ select  PgUp/PgDn scroll  s auto-scroll  \
+			 q quit",
 			SPINNER[State.Tick % SPINNER.len()],
 			Done,
 			Total
@@ -142,7 +170,8 @@ fn render_status_bar(Frame:&mut Frame, State:&AppState, Area:Rect) {
 }
 
 fn shorten(Path:&str) -> String {
-	let Parts:Vec<&str> = Path.trim_end_matches('/').rsplit('/').take(2).collect();
+	let Parts:Vec<&str> =
+		Path.trim_end_matches('/').rsplit('/').take(2).collect();
 	if Parts.is_empty() {
 		return Path.to_owned();
 	}

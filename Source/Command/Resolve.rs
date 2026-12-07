@@ -3,7 +3,6 @@
 //! The walk is parallel: every worker takes a directory from a shared queue,
 //! scans it and pushes the subdirectories back. `Shared` is the coordination
 //! state, and it is an implementation detail used only by `Fn`.
-//!
 
 use std::{
 	ffi::OsStr,
@@ -59,7 +58,8 @@ pub fn Fn(Option:&CommandOption, Tx:&Sender<Event>) -> Return {
 	let FileOnly = Option.File;
 	let Started = Instant::now();
 
-	let Queue:Mutex<Vec<PathBuf>> = Mutex::new(vec![PathBuf::from(&Option.Root)]);
+	let Queue:Mutex<Vec<PathBuf>> =
+		Mutex::new(vec![PathBuf::from(&Option.Root)]);
 	let Targets:Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 	let Pending = AtomicUsize::new(1);
 	let Scanned = AtomicUsize::new(0);
@@ -83,11 +83,15 @@ pub fn Fn(Option:&CommandOption, Tx:&Sender<Event>) -> Return {
 		}
 	});
 
-	let mut Found = Targets.into_inner().unwrap_or_else(|Error| Error.into_inner());
+	let mut Found =
+		Targets.into_inner().unwrap_or_else(|Error| Error.into_inner());
 	Found.sort();
 	Found.dedup();
 
-	let _ = Tx.try_send(Event::ScanFinished { Found:Found.len(), ElapsedMs:Started.elapsed().as_millis() });
+	let _ = Tx.try_send(Event::ScanFinished {
+		Found:Found.len(),
+		ElapsedMs:Started.elapsed().as_millis(),
+	});
 
 	Found
 }
@@ -116,78 +120,94 @@ impl Shared<'_> {
 	fn Scan(&self) {
 		let Wanted = OsStr::new(self.Pattern);
 
-	loop {
-		let Directory = {
-			let mut Queue = self.Queue.lock().unwrap_or_else(|Error| Error.into_inner());
+		loop {
+			let Directory = {
+				let mut Queue = self
+					.Queue
+					.lock()
+					.unwrap_or_else(|Error| Error.into_inner());
 
-			match Queue.pop() {
-				Some(Directory) => Directory,
-				None if self.Pending.load(Ordering::SeqCst) == 0 => return,
-				None => {
-					drop(Queue);
-					std::thread::yield_now();
-					continue;
-				},
-			}
-		};
-
-		let Entries = match std::fs::read_dir(&Directory) {
-			Ok(Entries) => Entries,
-			Err(_) => {
-				self.Pending.fetch_sub(1, Ordering::SeqCst);
-				continue;
-			},
-		};
-
-		for Entry in Entries.flatten() {
-			let Name = Entry.file_name();
-			let Path = Entry.path();
-			let IsWanted = Name.as_os_str() == Wanted;
-
-			// An excluded entry is skipped together with its whole subtree -
-			// but only when it is not what the user asked for: `-P .git` must
-			// still find `.git`, even though `.git` is excluded from the walk.
-			let Excluded = self.ExcludeSet.is_match(&Path);
-
-			if Excluded && !IsWanted {
-				continue;
-			}
-
-			let FileType = match Entry.file_type() {
-				Ok(FileType) => FileType,
-				Err(_) => continue,
+				match Queue.pop() {
+					Some(Directory) => Directory,
+					None if self.Pending.load(Ordering::SeqCst) == 0 => return,
+					None => {
+						drop(Queue);
+						std::thread::yield_now();
+						continue;
+					},
+				}
 			};
 
-			if IsWanted && (!self.FileOnly || FileType.is_file()) {
-				match Path.parent() {
-					Some(Parent) => self.Targets
+			let Entries = match std::fs::read_dir(&Directory) {
+				Ok(Entries) => Entries,
+				Err(_) => {
+					self.Pending.fetch_sub(1, Ordering::SeqCst);
+					continue;
+				},
+			};
+
+			for Entry in Entries.flatten() {
+				let Name = Entry.file_name();
+				let Path = Entry.path();
+				let IsWanted = Name.as_os_str() == Wanted;
+
+				// An excluded entry is skipped together with its whole subtree
+				// - but only when it is not what the user asked for: `-P .git`
+				// must still find `.git`, even though `.git` is excluded from
+				// the walk.
+				let Excluded = self.ExcludeSet.is_match(&Path);
+
+				if Excluded && !IsWanted {
+					continue;
+				}
+
+				let FileType = match Entry.file_type() {
+					Ok(FileType) => FileType,
+					Err(_) => continue,
+				};
+
+				if IsWanted && (!self.FileOnly || FileType.is_file()) {
+					match Path.parent() {
+						Some(Parent) => {
+							self.Targets
+								.lock()
+								.unwrap_or_else(|Error| Error.into_inner())
+								.push(Parent.to_path_buf())
+						},
+						None => {},
+					}
+				}
+
+				// An excluded directory is never descended into, not even when
+				// it matched: its contents are excluded by definition.
+				if FileType.is_dir() && !Excluded {
+					// Count the child as pending *before* it becomes visible in
+					// the queue: otherwise another worker can observe an empty
+					// queue and a zero pending count while work is still on its
+					// way in.
+					self.Pending.fetch_add(1, Ordering::SeqCst);
+					self.Queue
 						.lock()
 						.unwrap_or_else(|Error| Error.into_inner())
-						.push(Parent.to_path_buf()),
-					None => {},
+						.push(Path);
+				}
+
+				let Count = self.Scanned.fetch_add(1, Ordering::Relaxed) + 1;
+
+				if Count.is_multiple_of(PROGRESS_STEP) {
+					let Found = self
+						.Targets
+						.lock()
+						.map(|Targets| Targets.len())
+						.unwrap_or(0);
+					let _ = self
+						.Tx
+						.try_send(Event::ScanProgress { Scanned:Count, Found });
 				}
 			}
 
-			// An excluded directory is never descended into, not even when it
-			// matched: its contents are excluded by definition.
-			if FileType.is_dir() && !Excluded {
-				// Count the child as pending *before* it becomes visible in the
-				// queue: otherwise another worker can observe an empty queue
-				// and a zero pending count while work is still on its way in.
-				self.Pending.fetch_add(1, Ordering::SeqCst);
-				self.Queue.lock().unwrap_or_else(|Error| Error.into_inner()).push(Path);
-			}
-
-			let Count = self.Scanned.fetch_add(1, Ordering::Relaxed) + 1;
-
-			if Count.is_multiple_of(PROGRESS_STEP) {
-				let Found = self.Targets.lock().map(|Targets| Targets.len()).unwrap_or(0);
-				let _ = self.Tx.try_send(Event::ScanProgress { Scanned:Count, Found });
-			}
+			self.Pending.fetch_sub(1, Ordering::SeqCst);
 		}
-
-		self.Pending.fetch_sub(1, Ordering::SeqCst);
-	}
 	}
 }
 
@@ -225,7 +245,9 @@ fn GlobFor(Pattern:&str) -> Glob {
 	globset::GlobBuilder::new(Pattern)
 		.case_insensitive(true)
 		.build()
-		.unwrap_or_else(|Error| panic!("Failed to parse glob pattern '{}': {}", Pattern, Error))
+		.unwrap_or_else(|Error| {
+			panic!("Failed to parse glob pattern '{}': {}", Pattern, Error)
+		})
 }
 
 /// Strips the trailing content glob from a pattern so it also matches the
@@ -250,7 +272,11 @@ mod Tests {
 
 	/// Creates a unique temporary tree and returns its root.
 	fn Tree(Label:&str) -> PathBuf {
-		let Root = std::env::temp_dir().join(format!("prun_entry_test_{}_{}", Label, std::process::id()));
+		let Root = std::env::temp_dir().join(format!(
+			"prun_entry_test_{}_{}",
+			Label,
+			std::process::id()
+		));
 		let _ = fs::remove_dir_all(&Root);
 		fs::create_dir_all(&Root).expect("create temp tree");
 		Root
@@ -259,7 +285,9 @@ mod Tests {
 	fn Option(Root:&Path, Pattern:&str, File:bool) -> CommandOption {
 		CommandOption {
 			Command:Vec::new(),
-			Exclude:vec!["**/{node_modules,.git,target,dist,vendor}/**/*".to_owned()],
+			Exclude:vec![
+				"**/{node_modules,.git,target,dist,vendor}/**/*".to_owned(),
+			],
 			File,
 			Parallel:false,
 			Pattern:Pattern.to_owned(),
@@ -279,7 +307,8 @@ mod Tests {
 	fn Finds_Parent_Of_Matching_Directory() {
 		let Root = Tree("parents");
 		fs::create_dir_all(Root.join("A").join(".git")).expect("A/.git");
-		fs::create_dir_all(Root.join("B").join("C").join(".git")).expect("B/C/.git");
+		fs::create_dir_all(Root.join("B").join("C").join(".git"))
+			.expect("B/C/.git");
 
 		let Found = Walk(&Option(&Root, ".git", false));
 
@@ -292,7 +321,10 @@ mod Tests {
 	fn Prunes_Excluded_Subtree() {
 		let Root = Tree("prune");
 		fs::create_dir_all(Root.join("Keep").join(".git")).expect("Keep/.git");
-		fs::create_dir_all(Root.join("node_modules").join("Package").join(".git")).expect("node_modules");
+		fs::create_dir_all(
+			Root.join("node_modules").join("Package").join(".git"),
+		)
+		.expect("node_modules");
 
 		let Found = Walk(&Option(&Root, ".git", false));
 
@@ -305,7 +337,8 @@ mod Tests {
 	fn Prunes_Case_Variant_Of_Excluded_Directory() {
 		let Root = Tree("case");
 		fs::create_dir_all(Root.join("Keep").join(".git")).expect("Keep/.git");
-		fs::create_dir_all(Root.join("Target").join("Deps").join(".git")).expect("Target");
+		fs::create_dir_all(Root.join("Target").join("Deps").join(".git"))
+			.expect("Target");
 
 		let Found = Walk(&Option(&Root, ".git", false));
 

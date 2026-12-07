@@ -1,6 +1,12 @@
 use std::path::PathBuf;
 
-use crate::Command::Option::{Command, Parallel, Pattern, Separator, Struct as CommandOption};
+use crate::Command::Option::{
+	Command,
+	Parallel,
+	Pattern,
+	Separator,
+	Struct as CommandOption,
+};
 
 /// A type alias for a list of resolved target directories.
 pub type Type = Vec<PathBuf>;

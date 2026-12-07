@@ -1,10 +1,20 @@
-use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use crossterm::event::{
+	Event,
+	KeyCode,
+	KeyEvent,
+	KeyModifiers,
+	MouseButton,
+	MouseEvent,
+	MouseEventKind,
+};
 
 use crate::TUI::State::Struct as AppState;
 
 pub fn Fn(State:&mut AppState, Ev:Event) -> bool {
 	match Ev {
-		Event::Key(KeyEvent { code, modifiers, .. }) => handle_key(State, code, modifiers),
+		Event::Key(KeyEvent { code, modifiers, .. }) => {
+			handle_key(State, code, modifiers)
+		},
 		Event::Mouse(MouseEvent { kind, column, row, .. }) => {
 			handle_mouse(State, kind, column, row);
 			false

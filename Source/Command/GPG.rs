@@ -19,7 +19,9 @@ pub fn Fn(Command:&str) -> bool {
 
 	if Parts.first().copied() == Some("git") {
 		match Parts.get(1).copied() {
-			Some("commit" | "tag" | "merge" | "rebase" | "cherry-pick") => Git::Fn(),
+			Some("commit" | "tag" | "merge" | "rebase" | "cherry-pick") => {
+				Git::Fn()
+			},
 			_ => false,
 		}
 	} else {
