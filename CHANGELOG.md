@@ -1,3 +1,17 @@
+## 0.5.1
+
+### Changed
+
+- **The command name is one constant.** `Command::Fn` read
+  `ClapCommand::new("Run")` literally; it now reads `crate::NAME`, so a
+  deployment that carries this source under another identity changes one line
+  instead of the code. `--version` and `--help` are unchanged.
+- **The release workflows derive their identity from the manifest.** The
+  registry lookup, the staged binary name, the artefact names and the release
+  gate read `cargo metadata` instead of the literals `prun` and `Run`, so a
+  second deployment cannot publish under the wrong crate, or skip because
+  another crate happens to own the same version number.
+
 ## 0.5.0
 
 ### Added
