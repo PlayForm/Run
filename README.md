@@ -87,6 +87,55 @@ sys     0m7.286s</pre>
 
 ---
 
+## Library 🧰
+
+The walk the binary uses is exported, so a Rust program can crawl a tree with
+the same engine instead of adding a second one.
+
+```rust
+use prun::Crawl::{
+	self,
+	Entry::Struct as Entry,
+	Request::Struct as Request,
+};
+
+let Found = Crawl::Fn(
+	&Request::Fn(".".into()),
+	// May the walk enter this directory? Asked once per directory, before it
+	// is opened, so a refused subtree costs nothing.
+	|Entry:&Entry| Entry.Name != "node_modules",
+	// Does this entry belong in the answer? Asked once per entry reached.
+	|Entry:&Entry| Entry.File,
+);
+
+for At in Found.Paths {
+	println!("{}", At.display());
+}
+```
+
+- `Request` says what to crawl: the root, the worker count, and `Respect`,
+  which picks the engine - `None` walks everything, `Ignore` reads the tree's
+  own `.gitignore`, `.ignore` and `.git/info/exclude` first.
+- `Entry` is one reached entry: the path on disk, the path below the root, the
+  file name, and whether it is a directory or a regular file.
+- `Found` is the answer: the recorded paths, how many entries were examined,
+  and how long it took.
+- `Fence` is the exclusion set the command line uses: glob patterns, matched
+  case-insensitively, with each pattern's directory form added so the subtree
+  is refused at the directory instead of one level inside it.
+
+Two features decide what is compiled. `Binary` (on by default) carries the
+command runner, its printer and the TUI; `Ignore` adds the ignore-backed walk
+mode. A consumer that wants only `Crawl` turns both off:
+
+```toml
+prun = { version = "0.5.0", default-features = false }
+```
+
+A refused directory is never opened, and a symlink is never followed.
+
+---
+
 ## Installation 🚀
 
 You can install `Run` directly from [Crates.io](https://crates.io/crates/prun)

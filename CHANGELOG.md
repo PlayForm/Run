@@ -1,3 +1,32 @@
+## 0.5.0
+
+### Added
+
+- **The crate is a library**: `prun::Crawl` is the walk the binary itself uses,
+  exported so another program can share it instead of writing a second one.
+  `Request` says what to crawl, `Entry` is one reached entry, `Found` is the
+  answer, and `Fence` is the exclusion set the command line is built from.
+- **`Walk::Each` and `Ignore::Each`** take the two callbacks that are the whole
+  policy: one decides whether a directory may be entered, asked before it is
+  opened, and one decides whether an entry belongs in the answer.
+- **`Respect::Ignore`** reads a tree's own ignore files (`.gitignore`,
+  `.ignore`, `.git/info/exclude`) through the `ignore` crate, for a caller whose
+  walk must agree with what the tree says about itself. `Respect::None` walks
+  everything and needs no extra dependency.
+
+### Changed
+
+- **Two features split the crate**: `Binary` (on by default) carries the
+  command runner, its printer and the TUI; `Ignore` adds the ignore-backed walk
+  mode. A consumer that wants only `Crawl` sets `default-features = false` and
+  compiles neither `clap`, `tokio`, `ratatui`, `crossterm`, `rayon`, `futures`
+  nor `crossbeam-queue`.
+- **The library target is named `prun`** (it was `Library`), so a consumer
+  writes `use prun::Crawl::...`; the cdylib and staticlib take the same name.
+- **`Command::Resolve` is now a policy over `Crawl`**: the parallel walker lives
+  in the library, so the binary and every other consumer run the same code, and
+  a match is recorded during the walk and mapped to its parent after it.
+
 ## 0.4.0
 
 ### Changed

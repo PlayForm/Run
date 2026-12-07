@@ -1,37 +1,58 @@
 [[bin]]
 name = "PRun"
 path = "Source/Library.rs"
+required-features = ["Binary"]
 
 [[bin]]
 name = "Run"
 path = "Source/Library.rs"
+required-features = ["Binary"]
 
 [[bin]]
 name = "Inn"
 path = "Source/Library.rs"
+required-features = ["Binary"]
 
 [[bin]]
 name = "InnKeeper"
 path = "Source/Library.rs"
+required-features = ["Binary"]
 
 [dependencies]
-clap = { features = ["derive"], version = "4.6.10" }
-crossbeam-queue = "0.3.14"
-crossterm = { version = "0.29.0" }
-futures = { version = "0.3.34" }
+clap = { features = ["derive"], optional = true, version = "4.6.10" }
+crossbeam-queue = { optional = true, version = "0.3.14" }
+crossterm = { optional = true, version = "0.29.0" }
+futures = { optional = true, version = "0.3.34" }
 globset = "0.4.22"
+ignore = { optional = true, version = "0.4.25" }
 num_cpus = { version = "1.17.0" }
-once_cell = { version = "1.21.4" }
-rayon = "1.12.0"
-ratatui = { version = "0.30.2" }
-tokio = { version = "1.54.1", features = ["full"] }
+once_cell = { optional = true, version = "1.21.4" }
+ratatui = { optional = true, version = "0.30.2" }
+rayon = { optional = true, version = "1.12.0" }
+tokio = { features = ["full"], optional = true, version = "1.54.1" }
 
 [features]
-default = []
+# The crawler can honour a tree's own ignore files. Off by default: a
+# consumer that walks a build tree wants every entry, and `ignore` is a
+# dependency only that mode needs.
+Ignore = ["dep:ignore"]
+# The command runner, its printer and the TUI. A library consumer that only
+# wants `Crawl` turns this off and compiles none of it.
+Binary = [
+	"dep:clap",
+	"dep:crossbeam-queue",
+	"dep:crossterm",
+	"dep:futures",
+	"dep:once_cell",
+	"dep:ratatui",
+	"dep:rayon",
+	"dep:tokio",
+]
+default = ["Binary"]
 
 [lib]
 crate-type = ["staticlib", "cdylib", "rlib"]
-name = "Library"
+name = "prun"
 path = "Source/Library.rs"
 
 [package]
@@ -52,4 +73,4 @@ include = [
 license-file = "LICENSE"
 name = "prun"
 repository = "https://github.com/PlayForm/Run.git"
-version = "0.4.0"
+version = "0.5.0"
