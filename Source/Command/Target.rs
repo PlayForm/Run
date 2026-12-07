@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::Struct::Binary::Command::Option::{Command, Parallel, Pattern, Separator, Struct as CommandOption};
+use crate::Command::Option::{Command, Parallel, Pattern, Separator, Struct as CommandOption};
 
 /// A type alias for a list of resolved target directories.
 pub type Type = Vec<PathBuf>;
@@ -13,7 +13,7 @@ pub struct Struct {
 	/// The list of user-provided commands to execute.
 	pub Command:Command,
 	/// The list of target directories resolved by the walk.
-	pub Entry:Type,
+	pub Directory:Type,
 	/// A flag indicating whether execution should be parallel.
 	#[allow(dead_code)]
 	pub Parallel:Parallel,
@@ -28,10 +28,10 @@ pub struct Struct {
 impl Struct {
 	/// Creates a new `Struct` instance from the command-line options and the
 	/// target directories produced by the walk.
-	pub fn Fn(Option:&CommandOption, Entry:Type) -> Self {
+	pub fn Fn(Option:&CommandOption, Directory:Type) -> Self {
 		Self {
 			Command:Option.Command.clone(),
-			Entry,
+			Directory,
 			Parallel:Option.Parallel,
 			Pattern:Option.Pattern.clone(),
 			Separator:Option.Separator,

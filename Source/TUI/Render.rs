@@ -6,7 +6,7 @@ use ratatui::{
 	widgets::{Block, Borders, List, ListItem, ListState, Paragraph, Wrap},
 };
 
-use crate::Struct::Tui::{AppState, SPINNER, Status};
+use crate::TUI::State::{AppState, SPINNER, Status};
 
 pub fn Fn(Frame:&mut Frame, State:&AppState) {
 	let Size = Frame.area();
@@ -21,12 +21,12 @@ pub fn Fn(Frame:&mut Frame, State:&AppState) {
 		.constraints([Constraint::Percentage(30), Constraint::Percentage(70)])
 		.split(Outer[0]);
 
-	render_dir_list(Frame, State, Panels[0]);
+	render_directory_list(Frame, State, Panels[0]);
 	render_log(Frame, State, Panels[1]);
 	render_status_bar(Frame, State, Outer[1]);
 }
 
-fn render_dir_list(Frame:&mut Frame, State:&AppState, Area:Rect) {
+fn render_directory_list(Frame:&mut Frame, State:&AppState, Area:Rect) {
 	let Spinner = SPINNER[State.Tick % SPINNER.len()];
 
 	let Items:Vec<ListItem> = State
@@ -72,7 +72,7 @@ fn render_dir_list(Frame:&mut Frame, State:&AppState, Area:Rect) {
 }
 
 fn render_log(Frame:&mut Frame, State:&AppState, Area:Rect) {
-	let (Title, Lines, Scroll) = match State.selected_dir() {
+	let (Title, Lines, Scroll) = match State.selected_directory() {
 		None => (" ◈ Log ".to_owned(), vec![], 0usize),
 		Some(Key) => {
 			let DS = &State.Map[Key];

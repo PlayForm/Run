@@ -2,8 +2,8 @@ use clap::ArgMatches;
 use once_cell::sync::Lazy;
 
 use crate::{
-	Fn::Binary::Command::{EXCLUDED_DIRS, Fn as ParseClap},
-	Struct::Binary::Command::Struct as CommandStruct,
+	Command::{Exclusion, Fn as ParseClap},
+	Run::Struct as CommandStruct,
 };
 
 /// A type alias for a list of command strings.
@@ -30,7 +30,7 @@ pub struct Struct {
 	pub Pattern:Pattern,
 	pub Root:String,
 	pub Separator:Separator,
-	pub Tui:bool,
+	pub TUI:bool,
 }
 
 impl Struct {
@@ -40,7 +40,7 @@ impl Struct {
 		Self {
 			File:ARGS.get_flag("File"),
 			Parallel:ARGS.get_flag("Parallel"),
-			Tui:ARGS.get_flag("Tui"),
+			TUI:ARGS.get_flag("TUI"),
 			Root:ARGS.get_one::<String>("Root").expect("Root argument is required.").to_owned(),
 			Exclude:{
 				let Patterns:Vec<String> = ARGS
@@ -72,6 +72,4 @@ impl Struct {
 /// Each name becomes `**/<name>/**/*`, the same shape a user would pass to
 /// `-E`. The walker adds the directory form itself, so the subtree is pruned at
 /// the directory rather than one level inside it.
-fn DefaultExclude() -> Vec<String> {
-	EXCLUDED_DIRS.iter().map(|Name| format!("**/{}/**/*", Name)).collect()
-}
+fn DefaultExclude() -> Vec<String> { Exclusion::Const.iter().map(|Name| format!("**/{}/**/*", Name)).collect() }

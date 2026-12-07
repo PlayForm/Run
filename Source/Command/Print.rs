@@ -2,7 +2,7 @@ use std::io::{self, Write};
 
 use tokio::sync::mpsc::Receiver;
 
-use crate::Struct::Event::Struct as Event;
+use crate::Command::Event::Struct as Event;
 
 /// Renders the event stream for the non-TUI mode.
 ///

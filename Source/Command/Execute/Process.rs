@@ -6,7 +6,7 @@ use tokio::{
 	sync::mpsc::Sender,
 };
 
-use crate::Struct::Event::Struct as Event;
+use crate::Command::Event::Struct as Event;
 
 /// Executes a command asynchronously in a specified directory via `sh -c`,
 /// streaming both output pipes into `Tx` as the lines arrive.

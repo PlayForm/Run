@@ -1,6 +1,3 @@
-pub mod Entry;
-pub mod Option;
-
 use tokio::sync::mpsc;
 
 /// The main command configuration struct that holds the execution logic.
@@ -8,7 +5,7 @@ use tokio::sync::mpsc;
 /// This struct's primary role is to create and hold a boxed closure (`Fn`) that
 /// encapsulates the entire application workflow.
 pub struct Struct {
-	pub Separator:Option::Separator,
+	pub Separator:crate::Command::Option::Separator,
 	pub Fn:Box<dyn Fn() -> std::pin::Pin<Box<dyn futures::Future<Output = ()> + Send + 'static>> + Send + 'static>,
 }
 
@@ -32,32 +29,33 @@ impl Struct {
 					// the `Separator` from the `options_config` while still
 					// using the static `ARGS` for CLI parsing.
 					let OptionsConfig = Self::Fn();
-					let CommandLineOptions = Option::Struct::Fn(OptionsConfig);
-					let IsTui = CommandLineOptions.Tui;
+					let CommandLineOptions = crate::Command::Option::Struct::Fn(OptionsConfig);
+					let IsTUI = CommandLineOptions.TUI;
 					let IsParallel = CommandLineOptions.Parallel;
 
-					let (Tx, Rx) = mpsc::channel::<crate::Struct::Event::Struct>(256);
+					let (Tx, Rx) = mpsc::channel::<crate::Command::Event::Struct>(256);
 
 					// Scanning and execution share one future so the walk can
 					// report its progress through `Tx`; the channel capacity is
 					// only a buffer, and scan events are sent with `try_send`,
 					// so an unconsumed channel can never block the walk.
 					let Run = async move {
-						let TargetDirectories = crate::Fn::Binary::Command::Entry::Fn(&CommandLineOptions, &Tx);
-						let ExecutionOptions = Entry::Struct::Fn(&CommandLineOptions, TargetDirectories);
+						let TargetDirectories = crate::Command::Resolve::Fn(&CommandLineOptions, &Tx);
+						let ExecutionOptions =
+							crate::Command::Target::Struct::Fn(&CommandLineOptions, TargetDirectories);
 
 						if IsParallel {
-							crate::Fn::Binary::Command::Parallel::Fn(ExecutionOptions, Tx).await
+							crate::Command::Execute::Parallel::Fn(ExecutionOptions, Tx).await
 						} else {
-							crate::Fn::Binary::Command::Sequential::Fn(ExecutionOptions, Tx).await
+							crate::Command::Execute::Sequential::Fn(ExecutionOptions, Tx).await
 						}
 					};
 
-					if IsTui {
+					if IsTUI {
 						tokio::spawn(Run);
-						crate::Fn::Tui::Fn(Rx).await;
+						crate::TUI::Fn(Rx).await;
 					} else {
-						let PrintTask = tokio::spawn(crate::Fn::Binary::Command::Print::Fn(Rx));
+						let PrintTask = tokio::spawn(crate::Command::Print::Fn(Rx));
 
 						Run.await;
 

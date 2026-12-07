@@ -11,7 +11,7 @@ use std::{
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use tokio::sync::mpsc::Sender;
 
-use crate::Struct::{Binary::Command::Option::Struct as CommandOption, Event::Struct as Event};
+use crate::Command::{Event::Struct as Event, Option::Struct as CommandOption};
 
 /// A type alias for the return type of the `Fn` function.
 ///
@@ -217,7 +217,7 @@ mod Tests {
 	use tokio::sync::mpsc::channel;
 
 	use super::Fn;
-	use crate::Struct::Binary::Command::Option::Struct as CommandOption;
+	use crate::Command::Option::Struct as CommandOption;
 
 	/// Creates a unique temporary tree and returns its root.
 	fn Tree(Label:&str) -> PathBuf {
@@ -236,7 +236,7 @@ mod Tests {
 			Pattern:Pattern.to_owned(),
 			Root:Root.to_string_lossy().into_owned(),
 			Separator:std::path::MAIN_SEPARATOR,
-			Tui:false,
+			TUI:false,
 		}
 	}
 

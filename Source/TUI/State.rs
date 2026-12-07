@@ -10,7 +10,7 @@ pub enum Status {
 }
 
 #[derive(Debug, Clone)]
-pub struct DirState {
+pub struct DirectoryState {
 	pub Directory:String,
 	pub Status:Status,
 	pub Lines:Vec<(String, bool)>,
@@ -18,7 +18,7 @@ pub struct DirState {
 	pub Scroll:usize,
 }
 
-impl DirState {
+impl DirectoryState {
 	pub fn new(Directory:String, Total:usize) -> Self {
 		Self {
 			Directory,
@@ -34,7 +34,7 @@ pub const SPINNER:&[&str] = &["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "
 
 pub struct AppState {
 	pub Order:Vec<String>,
-	pub Map:HashMap<String, DirState>,
+	pub Map:HashMap<String, DirectoryState>,
 	pub Selected:usize,
 	pub Done:bool,
 	pub Tick:usize,
@@ -63,7 +63,7 @@ impl AppState {
 		}
 	}
 
-	pub fn selected_dir(&self) -> Option<&str> { self.Order.get(self.Selected).map(String::as_str) }
+	pub fn selected_directory(&self) -> Option<&str> { self.Order.get(self.Selected).map(String::as_str) }
 
 	pub fn select_up(&mut self) {
 		if self.Selected > 0 {
@@ -78,7 +78,7 @@ impl AppState {
 	}
 
 	pub fn scroll_up(&mut self) {
-		if let Some(Key) = self.selected_dir().map(str::to_owned) {
+		if let Some(Key) = self.selected_directory().map(str::to_owned) {
 			if let Some(State) = self.Map.get_mut(&Key) {
 				State.AutoScroll = false;
 				State.Scroll = State.Scroll.saturating_sub(3);
@@ -87,7 +87,7 @@ impl AppState {
 	}
 
 	pub fn scroll_down(&mut self) {
-		if let Some(Key) = self.selected_dir().map(str::to_owned) {
+		if let Some(Key) = self.selected_directory().map(str::to_owned) {
 			if let Some(State) = self.Map.get_mut(&Key) {
 				let Max = State.Lines.len().saturating_sub(1);
 				State.Scroll = (State.Scroll + 3).min(Max);
@@ -99,7 +99,7 @@ impl AppState {
 	}
 
 	pub fn toggle_autoscroll(&mut self) {
-		if let Some(Key) = self.selected_dir().map(str::to_owned) {
+		if let Some(Key) = self.selected_directory().map(str::to_owned) {
 			if let Some(State) = self.Map.get_mut(&Key) {
 				State.AutoScroll = !State.AutoScroll;
 			}

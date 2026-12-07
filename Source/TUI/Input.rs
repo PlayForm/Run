@@ -1,6 +1,6 @@
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 
-use crate::Struct::Tui::AppState;
+use crate::TUI::State::AppState;
 
 pub fn Fn(State:&mut AppState, Ev:Event) -> bool {
 	match Ev {

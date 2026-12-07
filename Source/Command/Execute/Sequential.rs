@@ -1,9 +1,7 @@
 use tokio::sync::mpsc::Sender;
 
-use crate::{
-	Fn::Binary::Command::{Index, Process},
-	Struct::{Binary::Command::Entry::Struct as ExecutionOption, Event::Struct as Event},
-};
+use super::Process;
+use crate::Command::{Event::Struct as Event, Index, Target::Struct as ExecutionOption};
 
 /// Executes commands sequentially, one directory at a time.
 ///
@@ -21,7 +19,7 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 		})
 		.collect();
 
-	'directories: for Directory in Option.Entry {
+	'directories: for Directory in Option.Directory {
 		let DirectoryString = Directory.to_string_lossy().to_string();
 		let Started = std::time::Instant::now();
 

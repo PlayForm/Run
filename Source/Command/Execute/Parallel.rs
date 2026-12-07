@@ -5,12 +5,8 @@ use once_cell::sync::Lazy;
 use rayon::prelude::*;
 use tokio::sync::{Mutex, mpsc::Sender};
 
-use crate::{
-	Fn::Binary::Command::{Index, Process},
-	Struct::{Binary::Command::Entry::Struct as ExecutionOption, Event::Struct as Event},
-};
-
-pub mod GPG;
+use super::Process;
+use crate::Command::{Event::Struct as Event, GPG, Index, Target::Struct as ExecutionOption};
 
 static GPG_MUTEX:Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 
@@ -40,7 +36,7 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 			.collect(),
 	);
 
-	let TargetDirs = Option.Entry;
+	let TargetDirs = Option.Directory;
 
 	if TargetDirs.is_empty() {
 		let _ = Tx.send(Event::AllDone).await;

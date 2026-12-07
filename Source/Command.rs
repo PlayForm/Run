@@ -1,85 +1,18 @@
 use clap::{Arg, ArgAction, ArgMatches, Command as ClapCommand};
 
-pub mod Entry;
+pub mod Event;
+pub mod Exclusion;
+pub mod Execute {
+	pub mod Parallel;
+	pub mod Process;
+	pub mod Sequential;
+}
+pub mod GPG;
 pub mod Index;
-pub mod Parallel;
+pub mod Option;
 pub mod Print;
-pub mod Process;
-pub mod Sequential;
-
-/// Directory names excluded from the walk by default.
-///
-/// Mirrors the exclusion set used by the Maintain tooling (`Save`'s
-/// `EXCLUDED_DIRS`): build outputs, dependency trees, caches and editor
-/// metadata. Matching is case-insensitive, so `target`, `Target` and `TARGET`
-/// are all pruned by the single lower-case entry.
-///
-/// A path entry (`public/build`) excludes that nested path only.
-pub const EXCLUDED_DIRS:&[&str] = &[
-	"target",
-	"node_modules",
-	"bower_components",
-	"vendor",
-	"out",
-	"build",
-	"builds",
-	"dist",
-	"public/build",
-	".git",
-	".idea",
-	".vscode",
-	".vs",
-	".fleet",
-	".zed",
-	".history",
-	".cache",
-	".parcel-cache",
-	".turbo",
-	".vercel",
-	".netlify",
-	".firebase",
-	".docusaurus",
-	".astro",
-	".svelte-kit",
-	".angular",
-	".expo",
-	".dart_tool",
-	".pub-cache",
-	"__pycache__",
-	".pytest_cache",
-	".mypy_cache",
-	".ruff_cache",
-	".tox",
-	".coverage",
-	"coverage",
-	".nyc_output",
-	".venv",
-	"venv",
-	"env",
-	".env",
-	".terraform",
-	".serverless",
-	".gradle",
-	".next",
-	".nuxt",
-	".nx",
-	".yarn",
-	".pnpm-store",
-	".npm",
-	"pods",
-	".build",
-	"deriveddata",
-	".bundle",
-	"tmp",
-	"temp",
-	".tmp",
-	".temp",
-	".sass-cache",
-	".rpt2_cache",
-	".rts2_cache_cjs",
-	".rts2_cache_es",
-	".rts2_cache_umd",
-];
+pub mod Resolve;
+pub mod Target;
 
 pub fn Fn() -> ArgMatches {
 	ClapCommand::new("Run")
@@ -103,9 +36,9 @@ pub fn Fn() -> ArgMatches {
 				.help("Execute commands in parallel across all found directories."),
 		)
 		.arg(
-			Arg::new("Tui")
+			Arg::new("TUI")
 				.short('T')
-				.long("Tui")
+				.long("TUI")
 				.action(ArgAction::SetTrue)
 				.display_order(3)
 				.help("Launch the interactive TUI panel dashboard."),
