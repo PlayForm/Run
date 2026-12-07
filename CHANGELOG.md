@@ -2,7 +2,7 @@
 
 ### Added
 
-- **Interactive TUI dashboard** (`-T` / `--Tui`): ratatui-based panel showing
+- **Interactive TUI dashboard** (`-T` / `--TUI`): ratatui-based panel showing
   per-directory status (spinner, progress, done/failed/timeout), output lines,
   and scroll/auto-scroll navigation.
 - **Event channel**: tokio `mpsc` bounded channel (buffer 64) carrying typed

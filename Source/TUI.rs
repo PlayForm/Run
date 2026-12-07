@@ -1,3 +1,15 @@
+//! The dashboard family: one event loop over the command event stream.
+//!
+//! This file is the entry answer - the loop that drains events, draws a frame
+//! and reads input. Its children are:
+//!
+//! - `State` - the dashboard's whole state (`struct Struct`).
+//! - `Status` - the lifecycle of one directory's job (`enum Enum`).
+//! - `Directory` - the per-directory panel state (`struct Struct`).
+//! - `Spinner` - the animation frames (`const Const`).
+//! - `Input` - key and mouse handling.
+//! - `Render` - the ratatui drawing.
+
 pub mod Directory;
 pub mod Input;
 pub mod Render;

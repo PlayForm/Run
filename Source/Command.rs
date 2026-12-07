@@ -1,3 +1,21 @@
+//! The command family: parse the argument surface, resolve the target
+//! directories, then execute the command list in each of them.
+//!
+//! This file is the entry answer - the clap definition that turns process
+//! arguments into `ArgMatches`. Its children are:
+//!
+//! - `Option` - the parsed options (`struct Struct`).
+//! - `Exclusion` - the default directory-exclusion vocabulary (`const Const`).
+//! - `Resolve` - the parallel walk that turns a pattern into target
+//!   directories (`fn Fn`).
+//! - `Target` - the resolved target set handed to an execution strategy.
+//! - `Index` - whether a command writes the Git index, and its `Lock` guard.
+//! - `GPG` - whether a command needs the signing mutex, and its `Git` probe.
+//! - `Execute` - the two strategies (`Parallel`, `Sequential`) over a shared
+//!   `Process` runner.
+//! - `Print` - the non-TUI event printer.
+//! - `Event` - the event stream shared with the TUI (`enum Struct`).
+
 use clap::{Arg, ArgAction, ArgMatches, Command as ClapCommand};
 
 pub mod Event;
