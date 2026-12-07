@@ -1,19 +1,4 @@
 [[bin]]
-name = "PRun"
-path = "Source/Library.rs"
-required-features = ["Binary"]
-
-[[bin]]
-name = "Run"
-path = "Source/Library.rs"
-required-features = ["Binary"]
-
-[[bin]]
-name = "Inn"
-path = "Source/Library.rs"
-required-features = ["Binary"]
-
-[[bin]]
 name = "InnKeeper"
 path = "Source/Library.rs"
 required-features = ["Binary"]
@@ -52,7 +37,7 @@ default = ["Binary"]
 
 [lib]
 crate-type = ["staticlib", "cdylib", "rlib"]
-name = "prun"
+name = "innkeeper"
 path = "Source/Library.rs"
 
 [package]
@@ -60,8 +45,8 @@ autobenches = false
 autobins = false
 autoexamples = false
 autotests = false
-default-run = "Run"
-description = "Run 🍺"
+default-run = "InnKeeper"
+description = "InnKeeper 🍺"
 edition = "2024"
 include = [
 	"Source/**/*",
@@ -71,6 +56,6 @@ include = [
 	"Cargo.toml",
 ]
 license-file = "LICENSE"
-name = "prun"
+name = "innkeeper"
 repository = "https://github.com/PlayForm/Run.git"
-version = "0.5.0"
+version = "0.2.0"

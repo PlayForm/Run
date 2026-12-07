@@ -1,13 +1,13 @@
-# [Run] 🍺 (`prun`)
+# [InnKeeper] 🍺 (`innkeeper`)
 
-`Run` is a blazingly fast, concurrent command-line utility for executing
+`InnKeeper` is a blazingly fast, concurrent command-line utility for executing
 commands across multiple directories that match a specific pattern.
 
 It's designed as a modern, high-performance replacement for complex
 `find ... -execdir` pipelines, leveraging Rust's full potential for safe,
 parallel, and asynchronous operations.
 
-[Run]: https://crates.io/crates/prun
+[InnKeeper]: https://crates.io/crates/innkeeper
 
 ## Key Features 🔐
 
@@ -20,14 +20,14 @@ parallel, and asynchronous operations.
   readable flags.
 - **Smart Exclusion**: Comes with sensible defaults to automatically ignore
   common directories like `node_modules`, `.git`, and `target`.
-- **Cross-Platform**: Built with Rust, `Run` works consistently across Windows,
+- **Cross-Platform**: Built with Rust, `InnKeeper` works consistently across Windows,
   macOS, and Linux.
 
 ---
 
 ## Performance Benchmarks 🚤
 
-`Run` is significantly faster than its `find -execdir` equivalent. The
+`InnKeeper` is significantly faster than its `find -execdir` equivalent. The
 benchmarks below were performed on a Windows machine with an NVMe SSD and 6 core
 CPU (AMD Ryzen 5 5500) with 32 GB of DDR4 RAM, scanning a large developer
 directory with hundreds of Git repositories.
@@ -39,7 +39,7 @@ directory with hundreds of Git repositories.
 	</tr>
 	<tr>
 		<td>
-			<pre>Run -P .git -C 'ls'</pre>
+			<pre>InnKeeper -P .git -C 'ls'</pre>
 		</td>
 		<td>
 			<pre>real    0m3.484s
@@ -49,7 +49,7 @@ sys     0m0.031s</pre>
 	</tr>
 	<tr>
 		<td>
-			<pre>Run -P .git -C 'git status'</pre>
+			<pre>InnKeeper -P .git -C 'git status'</pre>
 		</td>
 		<td>
 			<pre>real    0m7.412s
@@ -82,7 +82,7 @@ sys     0m7.286s</pre>
 **Why is it so much faster?**
 
 - `find` executes commands sequentially, one after another.
-- `Run` walks the directory tree once and then executes all commands in
+- `InnKeeper` walks the directory tree once and then executes all commands in
   parallel, taking full advantage of modern multi-core processors and fast I/O.
 
 ---
@@ -93,7 +93,7 @@ The walk the binary uses is exported, so a Rust program can crawl a tree with
 the same engine instead of adding a second one.
 
 ```rust
-use prun::Crawl::{
+use innkeeper::Crawl::{
 	self,
 	Entry::Struct as Entry,
 	Request::Struct as Request,
@@ -129,7 +129,7 @@ command runner, its printer and the TUI; `Ignore` adds the ignore-backed walk
 mode. A consumer that wants only `Crawl` turns both off:
 
 ```toml
-prun = { version = "0.5.0", default-features = false }
+innkeeper = { version = "0.2.0", default-features = false }
 ```
 
 A refused directory is never opened, and a symlink is never followed.
@@ -138,15 +138,15 @@ A refused directory is never opened, and a symlink is never followed.
 
 ## Installation 🚀
 
-You can install `Run` directly from [Crates.io](https://crates.io/crates/prun)
+You can install `InnKeeper` directly from [Crates.io](https://crates.io/crates/innkeeper)
 using Cargo:
 
 ```sh
-cargo install prun
+cargo install innkeeper
 ```
 
-The installed binary is `Run`. You may want to create a symlink or alias like
-`prun` for convenience.
+The installed binary is `InnKeeper`. You may want to create a symlink or alias
+like `innkeeper` for convenience.
 
 ---
 
@@ -158,7 +158,7 @@ identifies the locations where you want to execute one or more `Command`s.
 ```
 A utility to run commands in directories matching a pattern.
 
-Usage: Run [OPTIONS] --Pattern <PATTERN> --Command <COMMAND>...
+Usage: InnKeeper [OPTIONS] --Pattern <PATTERN> --Command <COMMAND>...
 
 Options:
   -F, --File               Target files directly instead of directories containing a pattern
@@ -178,7 +178,7 @@ This will find every directory containing a `.git` subfolder and run `git fetch`
 inside it.
 
 ```sh
-Run --Pattern .git --Command "git fetch --all"
+InnKeeper --Pattern .git --Command "git fetch --all"
 ```
 
 _This is the high-performance equivalent of:_
@@ -189,7 +189,7 @@ _This is the high-performance equivalent of:_
 Clean the `target` directory for all Rust projects.
 
 ```sh
-Run --Pattern Cargo.toml --Command "cargo clean" --Command "echo Cleaned"
+InnKeeper --Pattern Cargo.toml --Command "cargo clean" --Command "echo Cleaned"
 ```
 
 **3. Run `npm install` in all projects with a `package.json`.**
@@ -198,7 +198,7 @@ The default `--Exclude` rules will automatically prevent it from running inside
 `node_modules`.
 
 ```sh
-Run --Pattern package.json --Command "npm install"
+InnKeeper --Pattern package.json --Command "npm install"
 ```
 
 ### Advanced Options
@@ -206,7 +206,7 @@ Run --Pattern package.json --Command "npm install"
 - **`-R, --Root <DIRECTORY>`**: Start searching from a different directory.
 
     ```sh
-    Run --Root ~/projects --Pattern .git --Command "git status -s"
+    InnKeeper --Root ~/projects --Pattern .git --Command "git status -s"
     ```
 
 - **`-P, --Parallel`**: You can run things sequentially by omitting it if
@@ -217,21 +217,21 @@ Run --Pattern package.json --Command "npm install"
 
     ```sh
     # Also exclude 'build' and 'cache' directories
-    Run --Pattern .git -E "**/{node_modules,target,dist,build,cache}/**/*" -C "git status"
+    InnKeeper --Pattern .git -E "**/{node_modules,target,dist,build,cache}/**/*" -C "git status"
     ```
 
 - **`-F, --File`**: Target files directly based on the pattern. This is less
   common. For example, to run a linter on all TypeScript config files:
 
     ```sh
-    Run -F --Pattern "tsconfig.json" --Command "npx eslint tsconfig.json"
+    InnKeeper -F --Pattern "tsconfig.json" --Command "npx eslint tsconfig.json"
     ```
 
 ---
 
 ## Dependencies 🖇️
 
-`Run` stands on the shoulders of giants. It is built with these excellent crates
+`InnKeeper` stands on the shoulders of giants. It is built with these excellent crates
 from the Rust ecosystem:
 
 - **[`clap`](https://crates.io/crates/clap)**: For robust and ergonomic
@@ -265,4 +265,4 @@ see the [`LICENSE`](LICENSE) file.
 ## Changelog 📜
 
 Stay updated with our progress! See [`CHANGELOG.md`](CHANGELOG.md) for a history
-of changes specific to **Run**.
+of changes specific to **InnKeeper**.

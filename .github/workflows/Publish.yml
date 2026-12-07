@@ -9,7 +9,7 @@ permissions:
 
 on:
     push:
-        tags: ["Run/v*"]
+        tags: ["InnKeeper/v*"]
     workflow_dispatch:
         inputs:
             publish_crates:

@@ -1,4 +1,4 @@
-//! Run - execute commands in every directory that matches a pattern.
+//! InnKeeper - execute commands in every directory that matches a pattern.
 //!
 //! Three families, because they answer different questions:
 //!
@@ -25,6 +25,13 @@
 #![allow(clippy::upper_case_acronyms)]
 
 pub mod Crawl;
+
+/// The name this build reports on its command line.
+///
+/// It is deliberately not derived from the package name: the binary is
+/// spelled `InnKeeper` while the crate is `innkeeper`, and the help text is
+/// about the command a person types, not about the package they depend on.
+pub const NAME:&str = "InnKeeper";
 
 #[cfg(feature = "Binary")]
 mod Command;

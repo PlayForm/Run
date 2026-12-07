@@ -33,7 +33,7 @@ pub mod Resolve;
 pub mod Target;
 
 pub fn Fn() -> ArgMatches {
-	ClapCommand::new("Run")
+	ClapCommand::new(crate::NAME)
 		.version(env!("CARGO_PKG_VERSION"))
 		.author("Source ✍🏻 Open 👐🏻 <Source/Open@PlayForm.Cloud>")
 		.about("A utility to run commands in directories matching a pattern.")

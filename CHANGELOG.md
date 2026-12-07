@@ -1,3 +1,17 @@
+## 0.2.0
+
+### Changed
+
+- **This branch is the `innkeeper` identity.** It carries the same source as
+  `Current` (`prun`), published under its own crate name, its own version and
+  its own tag namespace (`InnKeeper/v*`), and it ships one binary,
+  `InnKeeper`.
+- **The library target is `innkeeper`**, so a consumer writes
+  `use innkeeper::Crawl::...` and `innkeeper = { version = "0.2.0" }`.
+- Carries everything `prun` 0.5.0 added: the `Crawl` library, the `Binary` and
+  `Ignore` features, and the `Working` guard that ends a walk whose callback
+  panics instead of leaving the workers spinning.
+
 ## 0.5.0
 
 ### Added
