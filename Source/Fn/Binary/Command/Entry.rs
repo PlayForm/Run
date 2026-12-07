@@ -230,7 +230,7 @@ mod Tests {
 	fn Option(Root:&Path, Pattern:&str, File:bool) -> CommandOption {
 		CommandOption {
 			Command:Vec::new(),
-			Exclude:vec!["**/{node_modules,.git,target,Target,dist,vendor}/**/*".to_owned()],
+			Exclude:vec!["**/{node_modules,.git,target,dist,vendor}/**/*".to_owned()],
 			File,
 			Parallel:false,
 			Pattern:Pattern.to_owned(),
@@ -264,6 +264,19 @@ mod Tests {
 		let Root = Tree("prune");
 		fs::create_dir_all(Root.join("Keep").join(".git")).expect("Keep/.git");
 		fs::create_dir_all(Root.join("node_modules").join("Package").join(".git")).expect("node_modules");
+
+		let Found = Walk(&Option(&Root, ".git", false));
+
+		assert_eq!(Found, vec![Root.join("Keep")]);
+
+		let _ = fs::remove_dir_all(&Root);
+	}
+
+	#[test]
+	fn Prunes_Case_Variant_Of_Excluded_Directory() {
+		let Root = Tree("case");
+		fs::create_dir_all(Root.join("Keep").join(".git")).expect("Keep/.git");
+		fs::create_dir_all(Root.join("Target").join("Deps").join(".git")).expect("Target");
 
 		let Found = Walk(&Option(&Root, ".git", false));
 
