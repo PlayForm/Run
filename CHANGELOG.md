@@ -1,3 +1,47 @@
+## 0.4.0
+
+### Changed
+
+- **Breaking: the dashboard flag is `-T` / `--TUI`** (was `--Tui`). Identifiers
+  follow the acronym rule throughout: `TUI`, `DirectoryState`,
+  `selected_directory`, `render_directory_list`.
+- **Source tree reorganised to ARRT addresses**: `Source/Command/` owns the
+  argument surface, the walk, the execution strategies and the event stream;
+  `Source/TUI/` owns the dashboard; `Source/Run.rs` is the workflow. No `mod.rs`
+  and no kind-named (`Fn/`, `Struct/`) directories remain.
+
+### Improved
+
+- **~6x faster scan**: the target walk is parallel (one worker per core pulling
+  directories from a shared queue), matches the pattern during the walk instead
+  of collecting the whole tree, and prunes an excluded directory at the entry
+  itself. `Run -P .git` over 918k entries in a large monorepo: 17.6 s → 2.9 s.
+- **Progress is reported while it happens**: scan progress, per-directory start
+  and per-directory finish with elapsed time. Progress and diagnostics go to
+  stderr; command output stays on stdout.
+- **Default exclusions mirror the Maintain set** (63 entries: build outputs,
+  dependency trees, framework caches, editor metadata), matched
+  case-insensitively, so one `target` entry prunes `Target` and `TARGET`. `-E`
+  still overrides the whole set.
+- **Clippy-clean** with the ARRT gates (`non_snake_case`,
+  `non_upper_case_globals`, `clippy::single_match`); decisions are `match` arms
+  with named branches, not `if let`.
+
+### Fixed
+
+- **Submodule and worktree index locks**: `.git` is a file there, so the old
+  check looked at a path that cannot exist and neither waited for nor cleared
+  the real lock. `Run` now resolves `gitdir:` and guards the lock in the actual
+  Git directory.
+- **Command output deadlock**: stdout and stderr are drained concurrently; a
+  command that fills the stderr pipe (one warning per file) no longer hangs.
+- **Output is streamed, not buffered**: lines appear as the command produces
+  them instead of after it exits.
+
+### Removed
+
+- Unused `walkdir` dependency and the stale `build.rs` leftover.
+
 ## 0.3.0
 
 ### Added
