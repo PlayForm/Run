@@ -1,38 +1,9 @@
 use std::collections::HashMap;
 
-#[derive(Debug, Clone, PartialEq)]
-pub enum Status {
-	Pending,
-	Running { Done:usize, Total:usize },
-	Done,
-	Failed,
-	Timeout,
-}
+use super::Directory::Struct as DirectoryState;
 
-#[derive(Debug, Clone)]
-pub struct DirectoryState {
-	pub Directory:String,
-	pub Status:Status,
-	pub Lines:Vec<(String, bool)>,
-	pub AutoScroll:bool,
-	pub Scroll:usize,
-}
-
-impl DirectoryState {
-	pub fn new(Directory:String, Total:usize) -> Self {
-		Self {
-			Directory,
-			Status:Status::Running { Done:0, Total },
-			Lines:Vec::new(),
-			AutoScroll:true,
-			Scroll:0,
-		}
-	}
-}
-
-pub const SPINNER:&[&str] = &["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-
-pub struct AppState {
+/// The dashboard's whole state.
+pub struct Struct {
 	pub Order:Vec<String>,
 	pub Map:HashMap<String, DirectoryState>,
 	pub Selected:usize,
@@ -48,7 +19,7 @@ pub struct AppState {
 	pub ScanFinished:bool,
 }
 
-impl AppState {
+impl Struct {
 	pub fn new() -> Self {
 		Self {
 			Order:Vec::new(),
@@ -79,20 +50,20 @@ impl AppState {
 
 	pub fn scroll_up(&mut self) {
 		if let Some(Key) = self.selected_directory().map(str::to_owned) {
-			if let Some(State) = self.Map.get_mut(&Key) {
-				State.AutoScroll = false;
-				State.Scroll = State.Scroll.saturating_sub(3);
+			if let Some(Panel) = self.Map.get_mut(&Key) {
+				Panel.AutoScroll = false;
+				Panel.Scroll = Panel.Scroll.saturating_sub(3);
 			}
 		}
 	}
 
 	pub fn scroll_down(&mut self) {
 		if let Some(Key) = self.selected_directory().map(str::to_owned) {
-			if let Some(State) = self.Map.get_mut(&Key) {
-				let Max = State.Lines.len().saturating_sub(1);
-				State.Scroll = (State.Scroll + 3).min(Max);
-				if State.Scroll >= Max {
-					State.AutoScroll = true;
+			if let Some(Panel) = self.Map.get_mut(&Key) {
+				let Max = Panel.Lines.len().saturating_sub(1);
+				Panel.Scroll = (Panel.Scroll + 3).min(Max);
+				if Panel.Scroll >= Max {
+					Panel.AutoScroll = true;
 				}
 			}
 		}
@@ -100,8 +71,8 @@ impl AppState {
 
 	pub fn toggle_autoscroll(&mut self) {
 		if let Some(Key) = self.selected_directory().map(str::to_owned) {
-			if let Some(State) = self.Map.get_mut(&Key) {
-				State.AutoScroll = !State.AutoScroll;
+			if let Some(Panel) = self.Map.get_mut(&Key) {
+				Panel.AutoScroll = !Panel.AutoScroll;
 			}
 		}
 	}

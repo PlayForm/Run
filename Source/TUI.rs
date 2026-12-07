@@ -1,6 +1,9 @@
+pub mod Directory;
 pub mod Input;
 pub mod Render;
+pub mod Spinner;
 pub mod State;
+pub mod Status;
 
 use std::{io::stdout, time::Duration};
 
@@ -12,7 +15,9 @@ use crossterm::{
 use ratatui::{Terminal, backend::CrosstermBackend};
 use tokio::sync::mpsc::Receiver;
 
-use crate::{Command::Event::Struct as Event, TUI::State::AppState};
+use crate::Command::Event::Struct as Event;
+
+use self::{Directory::Struct as DirectoryState, State::Struct as AppState};
 
 struct TerminalGuard;
 
@@ -52,7 +57,7 @@ pub async fn Fn(mut Rx:Receiver<Event>) {
 						State.Order.push(Directory.clone());
 						State
 							.Map
-							.insert(Directory.clone(), crate::TUI::State::DirectoryState::new(Directory, Total));
+							.insert(Directory.clone(), DirectoryState::new(Total));
 					}
 				},
 				Ok(Event::Line { Directory, Text, IsStderr }) => {
@@ -65,21 +70,21 @@ pub async fn Fn(mut Rx:Receiver<Event>) {
 				},
 				Ok(Event::JobProgress { Directory, Done, Total, .. }) => {
 					if let Some(DS) = State.Map.get_mut(&Directory) {
-						DS.Status = crate::TUI::State::Status::Running { Done, Total };
+						DS.Status = Status::Enum::Running { Done, Total };
 					}
 				},
 				Ok(Event::JobFinished { Directory, Success, .. }) => {
 					if let Some(DS) = State.Map.get_mut(&Directory) {
 						DS.Status = if Success {
-							crate::TUI::State::Status::Done
+							Status::Enum::Done
 						} else {
-							crate::TUI::State::Status::Failed
+							Status::Enum::Failed
 						};
 					}
 				},
 				Ok(Event::IndexLockTimeout { Directory }) => {
 					if let Some(DS) = State.Map.get_mut(&Directory) {
-						DS.Status = crate::TUI::State::Status::Timeout;
+						DS.Status = Status::Enum::Timeout;
 						DS.Lines.push(("⚠  git index lock timed out".to_owned(), true));
 					}
 				},

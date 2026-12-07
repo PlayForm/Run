@@ -6,7 +6,7 @@ use ratatui::{
 	widgets::{Block, Borders, List, ListItem, ListState, Paragraph, Wrap},
 };
 
-use crate::TUI::State::{AppState, SPINNER, Status};
+use crate::TUI::{Spinner::Const as SPINNER, State::Struct as AppState, Status::Enum as Status};
 
 pub fn Fn(Frame:&mut Frame, State:&AppState) {
 	let Size = Frame.area();
@@ -37,7 +37,6 @@ fn render_directory_list(Frame:&mut Frame, State:&AppState, Area:Rect) {
 			let DS = &State.Map[Key];
 
 			let (Icon, IconStyle) = match &DS.Status {
-				Status::Pending => ("○ ".to_owned(), Style::default().fg(Color::DarkGray)),
 				Status::Running { Done, Total } => {
 					(format!("{} {}/{} ", Spinner, Done, Total), Style::default().fg(Color::Yellow))
 				},

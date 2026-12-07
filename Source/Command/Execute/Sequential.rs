@@ -62,7 +62,6 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 					Directory:DirectoryString.clone(),
 					Done:CmdIdx + 1,
 					Total:TotalCommands,
-					Success,
 				})
 				.await;
 		}

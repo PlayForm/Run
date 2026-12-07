@@ -5,7 +5,7 @@ pub enum Struct {
 	ScanFinished { Found:usize, ElapsedMs:u128 },
 	JobStarted { Directory:String, Total:usize },
 	Line { Directory:String, Text:String, IsStderr:bool },
-	JobProgress { Directory:String, Done:usize, Total:usize, Success:bool },
+	JobProgress { Directory:String, Done:usize, Total:usize },
 	JobFinished { Directory:String, Success:bool, ElapsedMs:u128 },
 	IndexLockTimeout { Directory:String },
 	AllDone,
