@@ -26,6 +26,13 @@
 
 pub mod Crawl;
 
+/// The name this build reports on its command line.
+///
+/// It is deliberately not derived from the package name: the binary is
+/// spelled `Run` while the crate is `prun`, and the help text is about the
+/// command a person types, not about the package they depend on.
+pub const NAME:&str = "Run";
+
 #[cfg(feature = "Binary")]
 mod Command;
 
