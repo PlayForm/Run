@@ -58,7 +58,7 @@ pub async fn Fn(CommandString:&str, EntryDirectory:&str, Directory:&str, Tx:&Sen
 	let Status = Child.wait().await?;
 
 	if !Status.success() {
-		return Err(io::Error::other(format!("Command failed with status {Status}")));
+		return Err(io::Error::other(format!("Command failed with {Status}")));
 	}
 
 	Ok(())
