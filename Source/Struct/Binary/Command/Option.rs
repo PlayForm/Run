@@ -1,7 +1,10 @@
 use clap::ArgMatches;
 use once_cell::sync::Lazy;
 
-use crate::{Fn::Binary::Command::Fn as ParseClap, Struct::Binary::Command::Struct as CommandStruct};
+use crate::{
+	Fn::Binary::Command::{EXCLUDED_DIRS, Fn as ParseClap},
+	Struct::Binary::Command::Struct as CommandStruct,
+};
 
 /// A type alias for a list of command strings.
 pub type Command = Vec<String>;
@@ -39,12 +42,16 @@ impl Struct {
 			Parallel:ARGS.get_flag("Parallel"),
 			Tui:ARGS.get_flag("Tui"),
 			Root:ARGS.get_one::<String>("Root").expect("Root argument is required.").to_owned(),
-			Exclude:ARGS
-				.get_many::<String>("Exclude")
-				.unwrap_or_default()
-				.flat_map(|Value| Value.split_whitespace())
-				.map(String::from)
-				.collect::<Vec<_>>(),
+			Exclude:{
+				let Patterns:Vec<String> = ARGS
+					.get_many::<String>("Exclude")
+					.unwrap_or_default()
+					.flat_map(|Value| Value.split_whitespace())
+					.map(String::from)
+					.collect();
+
+				if Patterns.is_empty() { DefaultExclude() } else { Patterns }
+			},
 			Pattern:ARGS
 				.get_one::<String>("Pattern")
 				.expect("Pattern argument is required.")
@@ -58,4 +65,13 @@ impl Struct {
 			Separator:_Option.Separator,
 		}
 	}
+}
+
+/// Builds the default exclusion patterns from `EXCLUDED_DIRS`.
+///
+/// Each name becomes `**/<name>/**/*`, the same shape a user would pass to
+/// `-E`. The walker adds the directory form itself, so the subtree is pruned at
+/// the directory rather than one level inside it.
+fn DefaultExclude() -> Vec<String> {
+	EXCLUDED_DIRS.iter().map(|Name| format!("**/{}/**/*", Name)).collect()
 }

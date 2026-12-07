@@ -115,8 +115,15 @@ fn render_status_bar(Frame:&mut Frame, State:&AppState, Area:Rect) {
 		.count();
 	let Total = State.Order.len();
 
-	let Status = if State.Done {
-		format!(" ✓ All done ({}/{}) — q quit", Done, Total)
+	let Status = if !State.ScanFinished {
+		format!(
+			" {} Scanning ... {} entries, {} target(s)",
+			SPINNER[State.Tick % SPINNER.len()],
+			State.ScanScanned,
+			State.ScanFound
+		)
+	} else if State.Done {
+		format!(" ✓ All done ({}/{}) - q quit", Done, Total)
 	} else {
 		format!(
 			" {} Running {}/{} — ↑↓ select  PgUp/PgDn scroll  s auto-scroll  q quit",

@@ -39,6 +39,13 @@ pub struct AppState {
 	pub Done:bool,
 	pub Tick:usize,
 	pub ForceQuit:bool,
+	/// Filesystem entries scanned so far while resolving the target
+	/// directories.
+	pub ScanScanned:usize,
+	/// Target directories found so far.
+	pub ScanFound:usize,
+	/// Whether the initial walk has finished.
+	pub ScanFinished:bool,
 }
 
 impl AppState {
@@ -50,6 +57,9 @@ impl AppState {
 			Done:false,
 			Tick:0,
 			ForceQuit:false,
+			ScanScanned:0,
+			ScanFound:0,
+			ScanFinished:false,
 		}
 	}
 

@@ -1,7 +1,4 @@
-use std::{
-	path::{Path, PathBuf},
-	sync::Arc,
-};
+use std::sync::Arc;
 
 use crossbeam_queue::ArrayQueue;
 use once_cell::sync::Lazy;
@@ -9,12 +6,11 @@ use rayon::prelude::*;
 use tokio::sync::{Mutex, mpsc::Sender};
 
 use crate::{
-	Fn::Binary::Command::Index,
+	Fn::Binary::Command::{Index, Process},
 	Struct::{Binary::Command::Entry::Struct as ExecutionOption, Event::Struct as Event},
 };
 
 pub mod GPG;
-pub mod Process;
 
 static GPG_MUTEX:Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 
@@ -24,6 +20,11 @@ struct ProcessedCommand {
 	RequiresIndexLock:bool,
 }
 
+/// Executes the command list in every target directory, several directories at
+/// a time.
+///
+/// `Option.Entry` already holds the resolved target directories: the walk
+/// matched `Pattern` and kept the parents, so nothing here re-scans the tree.
 pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 	let TotalCommands = Option.Command.len();
 
@@ -39,17 +40,7 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 			.collect(),
 	);
 
-	let TargetDirs:Vec<PathBuf> = Option
-		.Entry
-		.into_par_iter()
-		.filter_map(|CandidatePath| {
-			if CandidatePath.file_name().is_some_and(|Name| Name == Option.Pattern.as_str()) {
-				CandidatePath.parent().map(Path::to_path_buf)
-			} else {
-				None
-			}
-		})
-		.collect();
+	let TargetDirs = Option.Entry;
 
 	if TargetDirs.is_empty() {
 		let _ = Tx.send(Event::AllDone).await;
@@ -72,6 +63,7 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 		let WorkerHandle = tokio::spawn(async move {
 			while let Some(Directory) = Queue.pop() {
 				let DirectoryString = Directory.to_string_lossy().to_string();
+				let Started = std::time::Instant::now();
 
 				let _ = Producer
 					.send(Event::JobStarted { Directory:DirectoryString.clone(), Total:TotalCommands })
@@ -89,35 +81,20 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 
 					let Result = if Cmd.RequiresGpgLock {
 						let _GpgLock = GPG_MUTEX.lock().await;
-						Process::Fn(&Cmd.Command, &DirectoryString).await
+						Process::Fn(&Cmd.Command, &DirectoryString, &DirectoryString, &Producer).await
 					} else {
-						Process::Fn(&Cmd.Command, &DirectoryString).await
+						Process::Fn(&Cmd.Command, &DirectoryString, &DirectoryString, &Producer).await
 					};
 
-					match Result {
-						Ok(Output) => {
-							for Line in Output.lines() {
-								if !Line.trim().is_empty() {
-									let _ = Producer
-										.send(Event::Line {
-											Directory:DirectoryString.clone(),
-											Text:Line.to_owned(),
-											IsStderr:false,
-										})
-										.await;
-								}
-							}
-						},
-						Err(Error) => {
-							let _ = Producer
-								.send(Event::Line {
-									Directory:DirectoryString.clone(),
-									Text:format!("Error: {}", Error),
-									IsStderr:true,
-								})
-								.await;
-							AllSuccess = false;
-						},
+					if let Err(Error) = Result {
+						let _ = Producer
+							.send(Event::Line {
+								Directory:DirectoryString.clone(),
+								Text:format!("Error: {}", Error),
+								IsStderr:true,
+							})
+							.await;
+						AllSuccess = false;
 					}
 
 					let _ = Producer
@@ -131,7 +108,11 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 				}
 
 				let _ = Producer
-					.send(Event::JobFinished { Directory:DirectoryString.clone(), Success:AllSuccess })
+					.send(Event::JobFinished {
+						Directory:DirectoryString.clone(),
+						Success:AllSuccess,
+						ElapsedMs:Started.elapsed().as_millis(),
+					})
 					.await;
 			}
 		});

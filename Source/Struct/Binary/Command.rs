@@ -15,61 +15,52 @@ pub struct Struct {
 impl Struct {
 	/// Constructs the command struct and its main execution closure.
 	///
-	/// The returned `Fn` closure, when called, will handle everything from
-	/// parsing CLI arguments to selecting the parallel or sequential execution
+	/// The returned `Fn` closure, when called, handles everything from parsing
+	/// CLI arguments to selecting the parallel or sequential execution
 	/// strategy.
+	///
+	/// The event channel is created *before* the filesystem walk, and the
+	/// consumer (CLI printer or TUI) is started before the walk runs, so scan
+	/// progress on a large repository is reported instead of staying silent
+	/// until the first command finishes.
 	pub fn Fn() -> Self {
 		Self {
 			Separator:std::path::MAIN_SEPARATOR,
 			Fn:Box::new(|| {
 				Box::pin(async move {
-					// This initialization pattern allows `Option::Fn` to access the `Separator`
-					// from the `options_config` while still using the static `ARGS` for CLI
-					// parsing.
+					// This initialization pattern allows `Option::Fn` to access
+					// the `Separator` from the `options_config` while still
+					// using the static `ARGS` for CLI parsing.
 					let OptionsConfig = Self::Fn();
 					let CommandLineOptions = Option::Struct::Fn(OptionsConfig);
-					let ExecutionOptions = Entry::Struct::Fn(&CommandLineOptions);
 					let IsTui = CommandLineOptions.Tui;
-					let IsParallel = ExecutionOptions.Parallel;
+					let IsParallel = CommandLineOptions.Parallel;
 
-					let (Tx, Rx) = mpsc::channel::<crate::Struct::Event::Struct>(64);
+					let (Tx, Rx) = mpsc::channel::<crate::Struct::Event::Struct>(256);
+
+					// Scanning and execution share one future so the walk can
+					// report its progress through `Tx`; the channel capacity is
+					// only a buffer, and scan events are sent with `try_send`,
+					// so an unconsumed channel can never block the walk.
+					let Run = async move {
+						let TargetDirectories = crate::Fn::Binary::Command::Entry::Fn(&CommandLineOptions, &Tx);
+						let ExecutionOptions = Entry::Struct::Fn(&CommandLineOptions, TargetDirectories);
+
+						if IsParallel {
+							crate::Fn::Binary::Command::Parallel::Fn(ExecutionOptions, Tx).await
+						} else {
+							crate::Fn::Binary::Command::Sequential::Fn(ExecutionOptions, Tx).await
+						}
+					};
 
 					if IsTui {
-						if IsParallel {
-							tokio::spawn(crate::Fn::Binary::Command::Parallel::Fn(ExecutionOptions, Tx));
-						} else {
-							tokio::spawn(crate::Fn::Binary::Command::Sequential::Fn(ExecutionOptions, Tx));
-						}
+						tokio::spawn(Run);
 						crate::Fn::Tui::Fn(Rx).await;
 					} else {
-						use crate::Struct::Event::Struct as Event;
-						let PrintTask = tokio::spawn(async move {
-							let mut Rx = Rx;
-							while let Some(Ev) = Rx.recv().await {
-								match Ev {
-									Event::Line { Text, IsStderr, .. } => {
-										if IsStderr {
-											eprintln!("{}", Text);
-										} else {
-											println!("{}", Text);
-										}
-									},
-									Event::IndexLockTimeout { Directory } => {
-										eprintln!("Skipping '{}': git index lock timed out.", Directory);
-									},
-									Event::JobFinished { Directory, Success } if !Success => {
-										eprintln!("✗ Failed: {}", Directory);
-									},
-									_ => {},
-								}
-							}
-						});
+						let PrintTask = tokio::spawn(crate::Fn::Binary::Command::Print::Fn(Rx));
 
-						if IsParallel {
-							crate::Fn::Binary::Command::Parallel::Fn(ExecutionOptions, Tx).await;
-						} else {
-							crate::Fn::Binary::Command::Sequential::Fn(ExecutionOptions, Tx).await;
-						}
+						Run.await;
+
 						PrintTask.await.ok();
 					}
 				})

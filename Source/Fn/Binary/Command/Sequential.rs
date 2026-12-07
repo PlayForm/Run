@@ -1,9 +1,7 @@
-use std::path::{Path, PathBuf};
-
-use tokio::{io::AsyncBufReadExt, process::Command as TokioCommand, sync::mpsc::Sender};
+use tokio::sync::mpsc::Sender;
 
 use crate::{
-	Fn::Binary::Command::Index,
+	Fn::Binary::Command::{Index, Process},
 	Struct::{Binary::Command::Entry::Struct as ExecutionOption, Event::Struct as Event},
 };
 
@@ -23,20 +21,9 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 		})
 		.collect();
 
-	let TargetDirs:Vec<PathBuf> = Option
-		.Entry
-		.into_iter()
-		.filter_map(|CandidatePath| {
-			if CandidatePath.file_name().is_some_and(|Name| Name == Option.Pattern.as_str()) {
-				CandidatePath.parent().map(Path::to_path_buf)
-			} else {
-				None
-			}
-		})
-		.collect();
-
-	'directories: for Directory in TargetDirs {
+	'directories: for Directory in Option.Entry {
 		let DirectoryString = Directory.to_string_lossy().to_string();
+		let Started = std::time::Instant::now();
 
 		let _ = Tx
 			.send(Event::JobStarted { Directory:DirectoryString.clone(), Total:TotalCommands })
@@ -54,63 +41,19 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 				continue 'directories;
 			}
 
-			let mut Child = match TokioCommand::new("sh")
-				.args(["-c", CommandString])
-				.current_dir(&DirectoryString)
-				.stdout(std::process::Stdio::piped())
-				.stderr(std::process::Stdio::piped())
-				.spawn()
-			{
-				Ok(Child) => Child,
+			let Success = match Process::Fn(CommandString, &DirectoryString, &DirectoryString, &Tx).await {
+				Ok(()) => true,
 				Err(Error) => {
 					let _ = Tx
 						.send(Event::Line {
 							Directory:DirectoryString.clone(),
-							Text:format!("Failed to spawn: {}", Error),
+							Text:format!("Error: {}", Error),
 							IsStderr:true,
 						})
 						.await;
-					AllSuccess = false;
-					continue;
+					false
 				},
 			};
-
-			let StdoutReader = Child.stdout.take().unwrap();
-			{
-				let mut Lines = tokio::io::BufReader::new(StdoutReader).lines();
-				while let Ok(Some(Line)) = Lines.next_line().await {
-					if !Line.trim().is_empty() {
-						let _ = Tx
-							.send(Event::Line { Directory:DirectoryString.clone(), Text:Line, IsStderr:false })
-							.await;
-					}
-				}
-			}
-
-			let mut StderrBuf = String::new();
-			{
-				let StderrReader = Child.stderr.take().unwrap();
-				tokio::io::AsyncReadExt::read_to_string(&mut tokio::io::BufReader::new(StderrReader), &mut StderrBuf)
-					.await
-					.unwrap_or(0);
-			}
-
-			let ExitStatus = Child.wait().await;
-			let Success = matches!(ExitStatus, Ok(S) if S.success());
-
-			if !StderrBuf.trim().is_empty() {
-				for Line in StderrBuf.lines() {
-					if !Line.trim().is_empty() {
-						let _ = Tx
-							.send(Event::Line {
-								Directory:DirectoryString.clone(),
-								Text:Line.to_owned(),
-								IsStderr:true,
-							})
-							.await;
-					}
-				}
-			}
 
 			if !Success {
 				AllSuccess = false;
@@ -127,7 +70,11 @@ pub async fn Fn(Option:ExecutionOption, Tx:Sender<Event>) {
 		}
 
 		let _ = Tx
-			.send(Event::JobFinished { Directory:DirectoryString.clone(), Success:AllSuccess })
+			.send(Event::JobFinished {
+				Directory:DirectoryString.clone(),
+				Success:AllSuccess,
+				ElapsedMs:Started.elapsed().as_millis(),
+			})
 			.await;
 	}
 

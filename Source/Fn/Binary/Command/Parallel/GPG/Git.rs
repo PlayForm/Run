@@ -26,7 +26,8 @@ pub fn Fn() -> bool {
 			// Check if the command output, when trimmed, is exactly "true".
 			String::from_utf8_lossy(&Output.stdout).trim() == "true"
 		} else {
-			// If the git command fails (e.g., git not installed), assume signing is off.
+			// If the git command fails (e.g., git not installed), assume
+			// signing is off.
 			false
 		}
 	})

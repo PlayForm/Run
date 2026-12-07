@@ -25,12 +25,17 @@ pub fn Fn(Command:&str) -> bool {
 		Parts.get(1).copied(),
 		Some(
 			"add"
-				| "apply" | "checkout"
+				| "apply"
+				| "checkout"
 				| "cherry-pick"
-				| "commit" | "merge"
-				| "mv" | "rebase"
-				| "reset" | "restore"
-				| "rm" | "stash"
+				| "commit"
+				| "merge"
+				| "mv"
+				| "rebase"
+				| "reset"
+				| "restore"
+				| "rm"
+				| "stash"
 		)
 	)
 }

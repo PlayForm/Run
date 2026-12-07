@@ -37,7 +37,8 @@ async fn Inner(Directory:&str, TimeoutMs:u64, PollInitialMs:u64, StaleAgeSecs:u6
 		return true;
 	}
 
-	// A lock file older than StaleAgeSecs was left by a killed or crashed process.
+	// A lock file older than StaleAgeSecs was left by a killed or crashed
+	// process.
 	if let Ok(Metadata) = std::fs::metadata(&LockPath)
 		&& let Ok(Modified) = Metadata.modified()
 		&& let Ok(Age) = Modified.elapsed()
@@ -130,10 +131,11 @@ mod Tests {
 		let LockFile = Dir.join(".git").join("index.lock");
 		fs::write(&LockFile, b"").expect("write lock file");
 
-		// StaleAgeSecs = 0 so any existing lock is immediately treated as stale.
+		// StaleAgeSecs = 0 so any existing lock is immediately treated as
+		// stale.
 		let Result = Inner(&Dir.to_string_lossy(), 500, 10, 0).await;
-		// Assert before Cleanup so the check is not trivially true from directory
-		// removal.
+		// Assert before Cleanup so the check is not trivially true from
+		// directory removal.
 		assert!(Result);
 		assert!(!LockFile.exists(), "stale lock should have been removed by Inner");
 		Cleanup(&Dir);

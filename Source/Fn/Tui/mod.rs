@@ -37,6 +37,15 @@ pub async fn Fn(mut Rx:Receiver<Event>) {
 	loop {
 		loop {
 			match Rx.try_recv() {
+				Ok(Event::ScanStarted { .. }) => {},
+				Ok(Event::ScanProgress { Scanned, Found }) => {
+					State.ScanScanned = Scanned;
+					State.ScanFound = Found;
+				},
+				Ok(Event::ScanFinished { Found, .. }) => {
+					State.ScanFinished = true;
+					State.ScanFound = Found;
+				},
 				Ok(Event::JobStarted { Directory, Total }) => {
 					if !State.Map.contains_key(&Directory) {
 						State.Order.push(Directory.clone());
@@ -58,7 +67,7 @@ pub async fn Fn(mut Rx:Receiver<Event>) {
 						DS.Status = crate::Struct::Tui::Status::Running { Done, Total };
 					}
 				},
-				Ok(Event::JobFinished { Directory, Success }) => {
+				Ok(Event::JobFinished { Directory, Success, .. }) => {
 					if let Some(DS) = State.Map.get_mut(&Directory) {
 						DS.Status = if Success {
 							crate::Struct::Tui::Status::Done
